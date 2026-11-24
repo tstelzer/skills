@@ -7,7 +7,8 @@ Use `effect/encoding` modules for streaming formats:
 
 - `Csv`: rows, header records, and schema-backed cells through `Schema.toCodecStringTree`.
 - `JsonArray`: elements from a root JSON array or one selected by JSON Pointer.
-- `Xml`: XML events and selected element trees. Set `maxTokenSize`, `maxDepth`, and `maxElementSize` limits.
+- `Xml`: read events and selected elements. Set `namespaces: "strict"` on the decoder to check namespaces.
+  Set `maxTokenSize`, `maxDepth`, and `maxElementSize` limits. Use `Xml.toEvents` to write an element with `Xml.encode`.
 - `Tar` and `Zip`: archive entries and streamed bodies.
 
 Keep archive bodies inside their stream and scope lifetimes. Inspect each

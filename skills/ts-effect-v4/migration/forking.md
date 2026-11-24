@@ -62,11 +62,14 @@ optional options object with the following fields:
 }
 ```
 
-- **`startImmediately`** — When `true`, the forked fiber begins executing
-  immediately rather than being deferred. Defaults to `undefined` (deferred).
-- **`uninterruptible`** — Controls whether the forked fiber can be interrupted.
-  `true` makes it uninterruptible, `"inherit"` inherits the parent's
-  interruptibility, and `undefined` uses the default behavior.
+- With `startImmediately: true`, the new fiber runs until it first waits, yields, or finishes.
+  The forking fiber then continues. By default, the fork returns before the new fiber runs.
+- The new fiber starts interruptible by default. Use `uninterruptible: true` to start it in an
+  uninterruptible region. Use `uninterruptible: "inherit"` to copy the forking fiber's current setting.
+
+`forkChild` ties the new fiber to its parent. `forkIn` and `forkScoped` tie it to a scope.
+When another fiber closes that scope, the close interrupts the forked fiber and waits for cleanup.
+Uninterruptible work can delay the close. A fiber can close its own scope without waiting on itself.
 
 **Usage as data-last (curried)**
 

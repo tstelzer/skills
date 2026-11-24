@@ -25,6 +25,10 @@ Use `HttpApi` annotations to set parse options per slot: `ParamsParseOptions`,
 Set `HeadersParseOptions` to `{}` when strict body parsing must still accept
 transport headers.
 
+Use `HttpApi.RedactedNames` with `query` and `headers` to name fields to hide in client and server spans.
+Use `params` for path values in server spans and `HttpMiddleware.logger`. Client spans still record the
+path as sent. For a manual `HttpRouter` route, set `redactedParams` on the route.
+
 Declare streaming payloads and responses with `HttpApiSchema.StreamUint8Array`
 or `StreamNdjson({ schema })`. Set `maxBytes` on request payloads; it has no
 default and does not inherit `MaxBodySize`. NDJSON also has `maxElementBytes`

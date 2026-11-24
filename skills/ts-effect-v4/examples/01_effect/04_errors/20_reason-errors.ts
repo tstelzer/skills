@@ -21,7 +21,7 @@ export const handleMultipleReasons = (
 ) => callModel.pipe(
   Effect.catchReasons("AiError", {
     RateLimitError: () => fallback,
-    QuotaExceededError: () => fallback
+    QuotaExhaustedError: () => fallback
   })
 )
 
@@ -33,6 +33,6 @@ export const unwrapAndHandle = (
   Effect.unwrapReason("AiError"),
   Effect.catchTags({
     RateLimitError: () => fallback,
-    QuotaExceededError: () => fallback
+    QuotaExhaustedError: () => fallback
   })
 )

@@ -11,6 +11,10 @@ Use `HttpClient.retryTransient` for transient errors and responses. A
 `Retry-After` header sets the minimum retry delay. Reuse `isTransientError`
 and `isTransientResponse` when a custom policy needs the same classification.
 
+Use `HttpClient.timeout` to limit how long the client waits for a response. A plain client returns once headers
+arrive. To limit the full call, put `Effect.timeout` around the effect that also reads the body. Apply
+`HttpClient.timeout` before `HttpClient.retryTransient` to retry each timed-out attempt.
+
 Apply `HttpClient.withCircuitBreaker` after retry and rate-limit middleware
 to record the final outcome of each call. An open circuit then skips retries.
 Build the breaker with `effect/persistence/CircuitBreaker`; this API is experimental.

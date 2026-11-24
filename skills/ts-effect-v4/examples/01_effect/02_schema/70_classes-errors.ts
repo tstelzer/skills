@@ -1,14 +1,13 @@
 /**
- * @title Opaque types, classes, tagged models, and errors
+ * @title Branded IDs, classes, tagged models, and errors
  *
- * Start with Struct. Use Opaque for nominal typing without runtime instances.
- * Use Class when values need a prototype, methods, or class construction.
+ * Use a brand to give a string ID its own type. Use Class when values need
+ * methods or class instances.
  */
 import { Effect, Schema } from "effect"
 
-export class AccountId extends Schema.Opaque<AccountId>()(
-  Schema.String.check(Schema.isMinLength(1))
-) {}
+export const AccountId = Schema.NonEmptyString.pipe(Schema.brand("AccountId"))
+export type AccountId = typeof AccountId.Type
 
 export class User extends Schema.Class<User>("app/User")({
   id: AccountId,

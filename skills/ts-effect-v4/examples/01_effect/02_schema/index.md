@@ -25,7 +25,7 @@ not replace a schema with predicates or manual parsing.
   transformations, composition, key remapping, and flipping.
 - `65_context-middleware.ts`: separate decode and encode requirements,
   service-backed parsing, and deliberate fallbacks.
-- `70_classes-errors.ts`: opaque types, classes, tagged classes, native
+- `70_classes-errors.ts`: branded IDs, classes, tagged classes, native
   classes, and schema-backed errors.
 - `80_serialization-sensitive.ts`: JSON, string trees, forms, URL parameters,
   binary encodings, XML, and redacted values.
@@ -41,8 +41,10 @@ not replace a schema with predicates or manual parsing.
 - Use Effect-returning parsers inside Effect workflows. Reserve throwing sync
   parsers for boundaries where throwing is the intended contract.
 - Reuse parser functions instead of rebuilding them for each request or item.
-- Decide excess-key behavior. The default discards unexpected keys; pass
-  `onExcessProperty: "error"` or `"preserve"` when the contract requires it.
+- A struct drops extra keys by default. Pass `onExcessProperty: "error"` to reject them. Use `Schema.StructWithRest`
+  with a `Schema.Record` to keep extra fields that match the record.
+- Use plain object literals for field maps. If `Schema.Struct(fields)` rejects an `interface`-typed map, use
+  `Schema.Struct({ ...fields })` or define the map type with `type`.
 - Preserve missing, empty, malformed, and partial states when callers respond
   differently. Do not hide those states behind defaults or fallbacks.
 - Do not normalize opaque values without a contract. `Redacted` prevents
@@ -55,9 +57,9 @@ not replace a schema with predicates or manual parsing.
   `isMinLength` and `isMaxLength` count UTF-16 code units for strings.
 - Use `Schema.isAscii()` when the input contract permits only ASCII characters.
 - Use `Schema.DurationFromIsoString` for ISO 8601 durations. It accepts fixed-length units, not months or years.
-- Brands are type-only. They do not survive a `SchemaRepresentation` round trip;
-  reapply the brand to the rebuilt schema. `Schema.fromBrand` preserves its
-  constructor's runtime checks.
+- Use `Schema.brand` for primitive IDs. Use `Schema.Opaque` to give a struct its own type without creating
+  class instances. Reapply brands after a `SchemaRepresentation` round trip. `Schema.fromBrand` keeps the
+  brand constructor's checks.
 - Pass one concrete string key to `Schema.brand` and the constructor's sole brand key first to `Schema.fromBrand`.
   For enum keys, pass the member. Apply branding repeatedly to compose brands.
 - Use `Schema.UndefinedOr` for record values that may be `undefined`. Do not use `optionalKey` or `optional` there.

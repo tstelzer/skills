@@ -5,6 +5,9 @@ When working with dates and time, use the `DateTime` module instead of `Date` an
 Use it for testable current time, safe parsing, ISO formatting, time zones,
 and calendar arithmetic.
 
+`DateTime.make` treats strings without a time zone, such as `2024-1-15`, as UTC.
+Use `DateTime.makeZoned` with a `timeZone` and `adjustForTimeZone: true` for local clock time in a known zone.
+
 Use `Duration.fromIso` and `Duration.formatIso` for fixed-length ISO 8601
 durations. Both return `Option`; parsing rejects years and months, and
 formatting returns `None` for infinite durations. Use `Duration.toMicros`

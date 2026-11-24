@@ -67,17 +67,15 @@ export const User = Schema.Struct({
 export type User = typeof User.Type
 export type UserEncoded = typeof User.Encoded
 
-// Structs discard unexpected keys by default. Select another policy when the
-// wire contract requires rejection or preservation.
+// Structs drop extra keys by default. Set "error" to reject them.
 export const decodeUserStrict = (input: unknown) =>
   Schema.decodeUnknownEffect(User)(input, {
     onExcessProperty: "error"
   })
 
-export const decodeUserPreservingExtras = (input: unknown) =>
-  Schema.decodeUnknownEffect(User)(input, {
-    onExcessProperty: "preserve"
-  })
+// Declare the extra fields when the API needs to keep them.
+export const UserWithExtras = Schema.StructWithRest(User, [Schema.Record(Schema.String, Schema.Unknown)])
+export const decodeUserPreservingExtras = Schema.decodeUnknownEffect(UserWithExtras)
 
 // Reuse fields instead of copying shapes by hand.
 export const UserSummary = Schema.Struct({

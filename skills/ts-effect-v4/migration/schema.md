@@ -249,30 +249,7 @@ Behavior note: `TemplateLiteral` and `TemplateLiteralParser` match parts semanti
 
 ### format
 
-**Migration: manual**
-
-**New imports:** `SchemaRepresentation`
-
-v3
-
-```ts
-import { Schema } from "effect"
-
-console.log(Schema.format(Schema.String))
-// string
-```
-
-v4
-
-```ts
-import { Schema, SchemaRepresentation } from "effect"
-
-const doc = SchemaRepresentation.toRepresentation(Schema.String.ast)
-const multi = SchemaRepresentation.toMultiDocument(doc)
-const codeDoc = SchemaRepresentation.toCodeDocument(multi)
-console.log(codeDoc.codes[0].Type)
-// string
-```
+Effect v4 removed `Schema.format`. Use `Schema.toFormatter` when you need to format a decoded value.
 
 ### ParseResult formatters
 
@@ -989,6 +966,16 @@ import { Effect, Schema } from "effect"
 const schema = Schema.String.pipe(Schema.catchDecoding(() => Effect.succeedSome("a")))
 ```
 
+### Parse options and batching
+
+Pass parse options when you create or call the decoder. For example,
+`Schema.decodeUnknownExit(schema, { onExcessProperty: "error" })` rejects extra keys throughout the input.
+Effect v4 ignores the old `parseOptions`, `concurrency`, and `batching` annotations, even when `annotate` accepts them.
+
+For effectful decoding, pass `concurrency` to `Schema.decodeUnknownEffect` to run sibling fields or items together.
+Each struct, array, tuple, or record sets its own limit. `RequestResolver` batches requests it receives while its
+delay runs. Use `RequestResolver.batchN` to cap the batch size.
+
 ### rename
 
 **Migration: manual**
@@ -1111,7 +1098,7 @@ The new module removes fast-check from the `effect` package. Applications may st
 directly, but Effect Schema generation and `@effect/vitest` property tests no longer depend on it.
 
 For the new API and its semantics, see
-[Arbitrary in Effect](https://github.com/Effect-TS/effect/blob/effect@4.1.0/packages/effect/ARBITRARY.md).
+[Arbitrary in Effect](https://github.com/Effect-TS/effect/blob/effect@4.1.5/packages/effect/ARBITRARY.md).
 
 ### Import changes
 

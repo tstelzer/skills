@@ -1,6 +1,6 @@
 ---
 name: ts-effect-v4
-description: Effect v4 handbook for effect@4.1 and platform, SQL, AI, and testing packages.
+description: Effect v4 handbook checked against effect@4.1.5 and matching platform, SQL, AI, and testing packages.
 ---
 
 # Effect v4
@@ -8,12 +8,13 @@ description: Effect v4 handbook for effect@4.1 and platform, SQL, AI, and testin
 ## Reference snapshot
 
 - Repository: `Effect-TS/effect`
-- Release: `effect@4.1.0`
-- Commit: `9a91b1926a5fbfaffd302a7a41a94d4d53a1154e`
-- Package: `effect@4.1.0`
+- Release: `effect@4.1.5`
+- Commit: `e3aca1f1484e623cee09b7f3fa18d6ff5d66c0e8`
+- Package: `effect@4.1.5`
 
-Use this release tag as the source for this handbook version. A branch name can move to another commit.
-Read reference files with `git show effect@4.1.0:<path>` when the checkout is ahead of the release.
+Read source at the tag with `git -C references/effect show effect@4.1.5:<path>`.
+Check the installed package's `exports` for import paths and its `.d.ts` files for API names and types.
+Read the [release notes][release] for changes since 4.1.4.
 
 ## Where to start
 
@@ -29,12 +30,11 @@ Read reference files with `git show effect@4.1.0:<path>` when the checkout is ah
 
 ## Identify the version
 
-Use this handbook for Effect 4.1:
+Check the app's lockfile or installed packages for the exact version. Use matching `@effect/*` packages.
+Check the app's version before using a 4.1.5 API in another patch release.
 
-- `effect@4.1` in `package.json`, with `@effect/*` packages on the same version.
-- Imports from `effect/http`, `effect/http-api`, `effect/cli`, `effect/sql`, `effect/rpc`, or other grouped modules.
-- `Context.Service` for services, `Effect.fn(...)` or `Effect.fnUntraced(...)` for effectful functions, and
-  `Schema.TaggedError` for errors.
+Use `Context.Service` for services, `Effect.fn` or `Effect.fnUntraced` for functions that return an Effect,
+and `Schema.TaggedError` for typed errors.
 
 ## Release requirements
 
@@ -47,13 +47,21 @@ Use this handbook for Effect 4.1:
 ## Imports and stability
 
 - Import grouped modules from `effect/<area>` and individual modules from `effect/<area>/<Module>`.
-- Use the published paths below. There are no `effect/unstable/*` compatibility exports.
+- Replace old `effect/unstable/*` imports with the published paths.
 - Use `effect/http-api` for HTTP API modules, `effect/Arbitrary` for native property testing, and
   `effect/encoding` for encoding formats. Primitive helpers live at `effect/encoding/Base64`,
   `effect/encoding/Base64Url`, `effect/encoding/Hex`, and `effect/encoding/EncodingError`.
-- Read each module's and export's explicit stability annotation. `@stability stable` follows semver;
-  `@stability unstable` allows breaking changes in minor releases and `@stability experimental` in patch releases.
+- Read the `@stability` tag on the module and the export. `stable` follows semver. `unstable` can break in
+  minor releases. `experimental` can break in patch releases.
 - Treat packages outside `effect`, including platform, SQL drivers, AI providers, and Vitest, as unstable.
+
+## More modules in this release
+
+- Use `effect/chat` for chat bots. Use the matching `@effect/chat-*` adapter for the chat service.
+- Use `effect/jose` for signed or encrypted JWTs and their keys.
+- Use `effect/crypto/Password` to hash and verify passwords.
+- Use `effect/protobuf` for protobuf wire data and codecs built from descriptors. The module is experimental.
+- Use `@effect/ai-amazon-bedrock` for Bedrock Converse. Use `effect/ai` for the shared `LanguageModel` API.
 
 ## Examples
 
@@ -73,7 +81,7 @@ Paths are relative to this file.
     - `50_validation-constructors.ts`: filters, refinements, brands, effectful validation, and constructors.
     - `60_transformations-codecs.ts`: transformations, codecs, key remapping, and flipping.
     - `65_context-middleware.ts`: decode and encode requirements, middleware, and deliberate fallbacks.
-    - `70_classes-errors.ts`: opaque types, classes, tagged models, and schema-backed errors.
+    - `70_classes-errors.ts`: branded IDs, classes, tagged models, and schema-backed errors.
     - `80_serialization-sensitive.ts`: serialization, external formats, and redacted values.
     - `90_tooling-errors.ts`: error formatting, JSON Schema, native arbitrary generation, equivalence, optics, and
       patches.
@@ -108,22 +116,22 @@ Paths are relative to this file.
 - **`examples/06_schedule/`**: retries, repeats, polling.
   - `10_schedules.ts`: build and compose `Schedule`s for `retry` / `repeat`.
     See [schedule guidance](./examples/06_schedule/index.md) for cron overlap policies.
-- **`examples/07_datetime/`**: `DateTime` parsing, formatting, calendar math, and time zones.
+- [07_datetime/](./examples/07_datetime/index.md): `DateTime` parsing, formatting, calendar math, and time zones.
   - `10_creating-and-formatting.ts`: parse inputs, use Clock-backed current time, format ISO values.
   - `20_time-zones.ts`: attach IANA zones, use `CurrentTimeZone`, and build zoned date values.
 - **`examples/08_observability/`**: logging, tracing, metrics.
   - `10_logging.ts`: configure loggers and log-level filtering.
   - `20_otlp-tracing.ts`: Otlp tracing + log export layer.
-- **`examples/09_testing/`**: testing with `@effect/vitest`.
+- [09_testing/](./examples/09_testing/index.md): testing with `@effect/vitest`.
   - `10_effect-tests.ts`: `it.effect` tests.
   - `20_layer-tests.ts`: testing services with shared layers.
 - **`examples/10_predicate/`**: runtime type guards.
   - `01_basics.ts`: use and compose built-in `Predicate` guards.
 - **`examples/40_sql/`**: SQL models, repositories, migrations, and driver layers.
   - `10_basics.ts`: build a schema-backed SQLite repository with `Model`, `SqlModel`, and `SqlSchema`.
-- **`examples/50_http-client/`**: outgoing HTTP.
+- [50_http-client/](./examples/50_http-client/index.md): outgoing HTTP.
   - `10_basics.ts`: fetch external APIs with `HttpClient` and preserve HTTP, missing, body, and schema failures.
-- **`examples/51_http-server/`**: schema-first HTTP APIs.
+- [51_http-server/](./examples/51_http-server/index.md): schema-first HTTP APIs.
   - `10_basics.ts`: define `HttpApi`, implement handlers, secure with middleware, serve, derive a typed client.
   - `20_testing.ts`: test handlers through an in-memory typed client with `HttpApiTest`.
   - `fixtures/`: api / domain / server modules backing the example.
@@ -171,7 +179,7 @@ Before finishing an Effect implementation or review, check the whole change for:
 
 ## Migration
 
-Migrating v3 → v4. Start at **`migration/MIGRATION.md`**.
+To move from v3 to v4, start with the [migration guide](./migration/MIGRATION.md).
 It explains versions, merged packages, release import paths, and API stability. It links to:
 
 - `migration/v3-to-v4.md`: import and API rename maps.
@@ -188,3 +196,5 @@ It explains versions, merged packages, release import paths, and API stability. 
 - `migration/scope.md`: `Scope` changes.
 - `migration/equality.md`: equality changes.
 - `migration/schema.md`: Schema v4 migration, including `Redacted`, template literal, and record behavior notes.
+
+[release]: https://github.com/Effect-TS/effect/releases/tag/effect@4.1.5

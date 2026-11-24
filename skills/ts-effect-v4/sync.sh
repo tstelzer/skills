@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # Re-sync vendored docs from the handbook's release tag.
-# Usage: ./sync.sh [path-to-effect-v4] [effect@version]
+# Usage: ./sync.sh [path-to-effect] [effect@version]
 set -eu
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-src=${1:-"$here/../../references/effect-v4"}
+src=${1:-"$here/../../references/effect"}
 release_tag=${2:-$(sed -n 's/^- Release: `\([^`]*\)`$/\1/p' "$here/SKILL.md")}
 [ -n "$release_tag" ] || { echo "no release tag in SKILL.md" >&2; exit 1; }
 
@@ -15,7 +15,7 @@ revision=$(git -C "$src" rev-parse --verify "refs/tags/$release_tag^{commit}") |
 snapshot=$(mktemp -d)
 trap 'rm -rf "$snapshot"' EXIT HUP INT TERM
 git -C "$src" archive --format=tar --output="$snapshot/source.tar" "$revision" \
-  ai-docs/src migration MIGRATION.md packages/effect/package.json
+  ai-docs/src migration packages/effect/package.json
 tar -xf "$snapshot/source.tar" -C "$snapshot"
 
 version=$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' \
@@ -40,6 +40,7 @@ rsync -a --delete \
   --exclude=/01_effect/03_services/20_layer-composition.ts \
   --exclude=/01_effect/03_services/20_layer-unwrap.ts \
   --exclude=/01_effect/04_errors/01_error-handling.ts \
+  --exclude=/01_effect/04_errors/20_reason-errors.ts \
   --exclude=/01_effect/04_errors/index.md \
   --exclude=/01_effect/05_resources/index.md \
   --exclude=/01_effect/05_resources/10_acquire-release.ts \
@@ -66,6 +67,7 @@ rsync -a --delete \
   --exclude=/51_http-server/10_basics.ts \
   --exclude=/51_http-server/20_testing.ts \
   --exclude=/51_http-server/fixtures/api/Users.ts \
+  --exclude=/51_http-server/fixtures/domain/UserErrors.ts \
   --exclude=/51_http-server/fixtures/server/Authorization.ts \
   --exclude=/51_http-server/fixtures/server/Users.ts \
   --exclude=/51_http-server/fixtures/server/Users/http.ts \
@@ -86,15 +88,13 @@ rsync -a --delete \
 
 # 2. migration: preserve guides with local corrections to the upstream API map.
 rsync -a --delete \
+  --exclude=/MIGRATION.md \
   --exclude=/fiberref.md \
+  --exclude=/forking.md \
   --exclude=/schema.md \
   --exclude=/services.md \
   --exclude=/v3-to-v4.md \
   --include='/*.md' --exclude='*' "$snapshot/migration/" "$here/migration/"
-cp "$snapshot/MIGRATION.md" "$here/migration/MIGRATION.md"
-
-mig="$here/migration/MIGRATION.md"
-
 # Link to the release source because the handbook does not copy ARBITRARY.md.
 arbitrary_url="https://github.com/Effect-TS/effect/blob/effect@$version/packages/effect/ARBITRARY.md"
 sed -i "s#](../packages/effect/ARBITRARY.md)#]($arbitrary_url)#" \
@@ -102,26 +102,7 @@ sed -i "s#](../packages/effect/ARBITRARY.md)#]($arbitrary_url)#" \
 sed -i 's/semantics, see \[Arbitrary/semantics, see\n[Arbitrary/' \
   "$here/migration/schema.md"
 
-# 3. flatten links: guides are siblings here, not in a ./migration/ subdir
-sed -i 's#](\./migration/#](./#g' "$mig"
-
-# Keep the module list aligned with the tagged exports and stability annotations.
-sed -i \
-  -e "s/@4\.0\.0/@$version/g" \
-  -e 's/Unstable modules include:/Unstable or experimental groups:/' \
-  -e 's/`cluster`, `devtools`, `eventlog`/`cluster`, `crypto`, `devtools`, `encoding`, `eventlog`, `graphql`/' \
-  -e 's/, `jsonschema`//' \
-  -e 's/`http-api`, `observability`/`http-api`, `net`, `observability`/' \
-  "$mig"
-
-# 4. index generators.md (orphaned upstream) unless it's already linked
-if ! grep -q '(\./generators\.md)' "$mig"; then
-  pattern='\(- \[Effect Subtyping Changes\](\./yieldable\.md)\)'
-  replacement='\1\n- [Generators: `Effect.gen` Passing `this`](./generators.md)'
-  sed -i "s#${pattern}#${replacement}#" "$mig"
-fi
-
-# 5. record the exact source snapshot used by this handbook
+# 3. record the exact source snapshot used by this handbook
 sed -i \
   -e "s#^- Release: .*#- Release: \`$release_tag\`#" \
   -e "s#^- Commit: .*#- Commit: \`$revision\`#" \

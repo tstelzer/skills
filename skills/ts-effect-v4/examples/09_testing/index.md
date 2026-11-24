@@ -16,8 +16,12 @@ external boundary, cover the distinct missing, empty, malformed, partial,
 cleanup, and exact-value-preservation cases that affect callers.
 
 For property tests, pass Schemas or native `Arbitrary` values to `it.prop` or
-`it.effect.prop`. Set run options under `arbitrary`, not `fastCheck`. See the
-[4.1.0 Arbitrary guide](https://github.com/Effect-TS/effect/blob/effect@4.1.0/packages/effect/ARBITRARY.md).
+`it.effect.prop`. Set run options under `arbitrary`. See the
+[4.1.5 Arbitrary guide](https://github.com/Effect-TS/effect/blob/effect@4.1.5/packages/effect/ARBITRARY.md).
+
+Read `diagnostics` when `Arbitrary.SampleError` or `Arbitrary.Exhausted` reports that it ran out of tries.
+The list can point to an unsupported pattern and its path in the schema. For a string failure that no longer
+replays after the upgrade, run the property again and save the new replay token.
 
 Use `arbitrary: { concurrency: n }` for independent, repeatable Effect properties.
 The default is `1`; shrinking and replay stay sequential. Synchronous `it.prop`
@@ -30,3 +34,6 @@ For schema assertions, use `TestSchema` from `effect/testing`. Its Effect helper
 `succeedEffect`, `failEffect`, and `verifyRoundTripEffect` use the calling test's
 services, clock, and interruption. The module is marked `@stability unstable`.
 Replace the prerelease `verifyLosslessTransformation` name with `verifyRoundTrip`.
+
+Provide `TestConsole.layer` to capture console calls. Read `warnLines`, `infoLines`, `debugLines`, or `traceLines`
+from `TestConsole` in `effect/testing` to check the arguments passed to that console method.

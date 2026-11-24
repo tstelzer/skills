@@ -13,11 +13,8 @@ and imported has changed significantly.
 
 ### Versioning
 
-All Effect ecosystem packages now share a **single version number** and are
-released together. In v3, packages were versioned independently (e.g.
-`effect@3.x`, `@effect/platform@0.x`, `@effect/sql@0.x`), making compatibility
-between packages difficult to track. In v4, if you use `effect@4.1.0`,
-the matching SQL package is `@effect/sql-pg@4.1.0`.
+Effect v4 packages ship together with the same version number. Use the same version for `effect` and its
+`@effect/*` packages. Check the release in [`SKILL.md`](../SKILL.md).
 
 ### Package Consolidation
 
@@ -62,11 +59,8 @@ For example, replace `effect/unstable/http` with `effect/http` and
 `effect/unstable/ai/LanguageModel` with `effect/ai/LanguageModel`. There
 are no compatibility exports for the old paths.
 
-Unstable or experimental groups: `ai`, `cli`, `cluster`, `crypto`, `devtools`, `encoding`, `eventlog`, `graphql`,
-`http`, `http-api`, `net`, `observability`, `persistence`, `process`,
-`reactivity`, `rpc`, `schema`, `socket`, `sql`, `workflow`, `workers`.
-
-Moving these modules does not stabilize their APIs.
+Check the `@stability` tag on the import you use. For example, `effect/chat` and `effect/jose` are unstable.
+`effect/protobuf` is experimental.
 
 ### Performance and Bundle Size
 
