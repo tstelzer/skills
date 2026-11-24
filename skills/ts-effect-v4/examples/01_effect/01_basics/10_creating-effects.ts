@@ -4,16 +4,13 @@
  * Learn how to create effects from various sources, including plain values,
  * synchronous code, Promise APIs, optional values, and callback-based APIs.
  */
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 
-// This is the error the Promise client throws, not a wrapper added by Effect.
-class UserNotFound extends Error {
-  readonly _tag = "UserNotFound"
-
-  constructor(readonly userId: number) {
-    super(`Missing user ${userId}`)
-  }
-}
+// The Promise client rejects with this error.
+class UserNotFound extends Schema.TaggedError<
+  UserNotFound,
+  { readonly brand: unique symbol }
+>()("UserNotFound", { userId: Schema.Int }) {}
 
 // Some request fields are optional and may be absent.
 const requestHeaders = new Map<string, string>([
@@ -29,13 +26,16 @@ export const fromSyncComputation = Effect.sync(
   () => new Map<string, string>()
 )
 
-// The caller can ask for corrected JSON on SyntaxError. Keep that original
-// error in the channel; every other exception is a defect.
-export const parsePayload = Effect.fn("parsePayload")((input: string) =>
+// Schema decoding reports invalid JSON as SchemaError.
+const JsonText = Schema.fromJsonString(Schema.Unknown)
+export const parsePayload = Schema.decodeEffect(JsonText)
+
+// This caller can handle a malformed URL. Preserve the original TypeError.
+export const parseUrl = Effect.fn("parseUrl")((input: string) =>
   Effect.try({
-    try: (): unknown => JSON.parse(input),
+    try: () => new URL(input),
     catch: (error) => {
-      if (error instanceof SyntaxError) return error
+      if (error instanceof TypeError) return error
       throw error
     }
   })
@@ -47,11 +47,14 @@ const users = new Map<number, { readonly id: number; readonly name: string }>([
 ])
 
 // A small Promise client for this example.
-const lookupUser = async (userId: number) => {
+const lookupUser = (userId: number) => {
   const user = users.get(userId)
-  if (!user) throw new UserNotFound(userId)
-  return user
+  return user === undefined
+    ? Promise.reject(UserNotFound.make({ userId }))
+    : Promise.resolve(user)
 }
+
+const isUserNotFound = Schema.is(UserNotFound)
 
 // This caller has no recovery for lookup failures, so they stay defects.
 export const fetchRequiredUser = Effect.fn("fetchRequiredUser")(
@@ -63,7 +66,7 @@ export const fetchUser = Effect.fn("fetchUser")((userId: number) =>
   Effect.tryPromise({
     try: () => lookupUser(userId),
     catch: (error) => {
-      if (error instanceof UserNotFound) return error
+      if (isUserNotFound(error)) return error
       throw error
     }
   })
@@ -75,13 +78,11 @@ export const fromNullishHeader = Effect.fromNullishOr(
 )
 
 // `Effect.callback` wraps callback-style asynchronous APIs.
-export const fromCallback = Effect.callback<number>((resume) => {
-  const timeoutId = setTimeout(() => {
-    resume(Effect.succeed(200))
-  }, 10)
+export const fromCallback = (target: EventTarget) =>
+  Effect.callback<void>((resume) => {
+    const onReady = () => resume(Effect.void)
+    target.addEventListener("ready", onReady, { once: true })
 
-  // Return a finalizer so interruption can cancel the callback source.
-  return Effect.sync(() => {
-    clearTimeout(timeoutId)
+    // Remove the listener if the Effect is interrupted before it fires.
+    return Effect.sync(() => target.removeEventListener("ready", onReady))
   })
-})

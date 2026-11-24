@@ -36,10 +36,6 @@ export class Users extends Context.Service<Users, {
   >
   getById(id: UserId): Effect.Effect<User, UserNotFound>
   create(input: typeof User.jsonCreate.Type): Effect.Effect<User>
-  update(id: UserId, input: typeof User.jsonUpdate.Type): Effect.Effect<
-    User,
-    UserNotFound
-  >
 }>()("acme/Users") {
   // The SQL implementation only requires a `SqlClient`, so entrypoints and
   // tests decide how the database is provided.
@@ -102,15 +98,7 @@ export class Users extends Context.Service<Users, {
       )
     )
 
-    const update = Effect.fn("Users.update")(function*(id: UserId, input: typeof User.jsonUpdate.Type) {
-      // Ensure the user exists first, so a missing id fails with the domain
-      // error instead of a defect.
-      yield* getById(id)
-      const update = yield* User.update.makeEffect({ id, ...input }).pipe(Effect.orDie)
-      return yield* repo.update(update).pipe(Effect.orDie)
-    })
-
-    return Users.of({ list, getById, create, update })
+    return Users.of({ list, getById, create })
   })
 
   static readonly layerNoDeps = Layer.effect(this, this.make)
@@ -165,15 +153,7 @@ export class Users extends Context.Service<Users, {
       return user
     })
 
-    const update = Effect.fn("Users.update")(function*(id: UserId, input: typeof User.jsonUpdate.Type) {
-      const existing = yield* getById(id)
-      const update = yield* User.update.makeEffect({ id, ...input }).pipe(Effect.orDie)
-      const updated = new User({ ...existing, ...update })
-      users.set(id, updated)
-      return updated
-    })
-
-    return Users.of({ list, getById, create, update })
+    return Users.of({ list, getById, create })
   })
 
   static readonly layerMemory = Layer.effect(this, this.makeMemory)

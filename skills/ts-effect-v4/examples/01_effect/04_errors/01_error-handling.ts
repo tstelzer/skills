@@ -1,35 +1,18 @@
 /**
- * @title Error handling basics
- *
- * Defining custom errors and handling them with Effect.catch and Effect.catchTag.
+ * @title Handling a missing port setting
  */
 import { Effect, Schema } from "effect"
+import { decodePort } from "../02_schema/60_transformations-codecs.ts"
 
-// Define custom errors using Schema.TaggedError
-export class ParseError extends Schema.TaggedError<ParseError>()("ParseError", {
-  input: Schema.String,
-  message: Schema.String
-}) {}
+export class ReservedPort extends Schema.TaggedError<ReservedPort>()(
+  "ReservedPort",
+  { port: Schema.Int }
+) {}
 
-export class ReservedPortError extends Schema.TaggedError<ReservedPortError>()("ReservedPortError", {
-  port: Schema.Int
-}) {}
+export const loadPort = Effect.fnUntraced(function*(input: string | undefined) {
+  if (input === undefined) return 3000
 
-declare const loadPort: (input: string) => Effect.Effect<number, ParseError | ReservedPortError>
-
-export const observed = loadPort("80").pipe(
-  // Reporting is not recovery. The original error remains in the channel.
-  Effect.tapError((error) => Effect.logError("Could not load port", error))
-)
-
-export const recovered = loadPort("80").pipe(
-  // This is recovery because every caught error becomes a valid port.
-  Effect.catchTag(["ParseError", "ReservedPortError"], (_) => Effect.succeed(3000))
-)
-
-export const withFinalFallback = loadPort("invalid").pipe(
-  // Catch a specific error with Effect.catchTag
-  Effect.catchTag("ReservedPortError", (_) => Effect.succeed(3000)),
-  // Catch all errors with Effect.catch
-  Effect.catch((_) => Effect.succeed(3000))
-)
+  const port = yield* decodePort(input)
+  if (port < 1024) return yield* new ReservedPort({ port })
+  return port
+})

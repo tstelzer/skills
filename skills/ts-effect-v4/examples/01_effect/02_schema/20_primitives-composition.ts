@@ -42,7 +42,7 @@ export const Coordinates = Schema.Tuple([
 
 export const Metadata = Schema.Record(
   Schema.String,
-  Schema.Union([Schema.String, Schema.Number, Schema.Boolean])
+  Schema.Union([Schema.String, Schema.Finite, Schema.Boolean])
 )
 
 export const UniqueLabels = Schema.ReadonlySet(Schema.String)

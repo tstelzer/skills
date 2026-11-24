@@ -58,7 +58,9 @@ export class JsonPlaceholder extends Context.Service<JsonPlaceholder, {
       HttpClient.mapRequest(flow(
         HttpClientRequest.prependUrl("https://jsonplaceholder.typicode.com"),
         HttpClientRequest.acceptJson
-      )),
+      ))
+    )
+    const readClient = baseClient.pipe(
       // Retry transient errors (network issues, 5xx responses) with an
       // exponential backoff.
       //
@@ -68,11 +70,10 @@ export class JsonPlaceholder extends Context.Service<JsonPlaceholder, {
         times: 3
       })
     )
-    // Most operations accept only 2xx responses.
-    const client = baseClient.pipe(HttpClient.filterStatusOk)
-
     const allTodos = Effect.gen(function*() {
-      const response = yield* client.get("/todos")
+      const response = yield* readClient.get("/todos").pipe(
+        Effect.flatMap(HttpClientResponse.filterStatusOk)
+      )
       const json = yield* response.json
       return yield* decodeTodos(json)
     }).pipe(Effect.withSpan("JsonPlaceholder.allTodos"))
@@ -85,7 +86,7 @@ export class JsonPlaceholder extends Context.Service<JsonPlaceholder, {
       yield* Effect.annotateCurrentSpan({ id })
 
       const endpoint = `/todos/${id}`
-      const response = yield* baseClient.get(endpoint, {
+      const response = yield* readClient.get(endpoint, {
         // You can pass additional options to individual requests.
         // There are options for query parameters, request body, headers, and
         // more.
@@ -111,7 +112,9 @@ export class JsonPlaceholder extends Context.Service<JsonPlaceholder, {
         HttpClientRequest.schemaBodyJson(NewTodo)(todo)
       )
 
-      const response = yield* client.execute(request)
+      const response = yield* baseClient.execute(request).pipe(
+        Effect.flatMap(HttpClientResponse.filterStatusOk)
+      )
       const json = yield* response.json
       return yield* decodeTodo(json)
     })

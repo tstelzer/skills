@@ -85,11 +85,18 @@ layer(Layer.mergeAll(HandlersLayer, HttpServer.layerServices))("UsersApi", (it) 
       assert.strictEqual(error._tag, "SearchQueryTooShort")
     }).pipe(Effect.provide(AuthorizationMiddlewareGood)))
 
+  it.effect("returns the user identified by the bearer token", () =>
+    Effect.gen(function*() {
+      const client = yield* makeClient
+      const user = yield* client.users.me()
+      assert.strictEqual(user.id, "bf3dbe33-0ad2-4c9c-9c9e-733e57bdcbee")
+    }).pipe(Effect.provide(AuthorizationMiddlewareGood)))
+
   it.effect("rejects requests without a valid bearer token", () =>
     Effect.gen(function*() {
       const client = yield* makeClient
 
-      const error = yield* client.users.list({ query: {} }).pipe(Effect.flip)
+      const error = yield* client.users.me().pipe(Effect.flip)
       assert.strictEqual(error._tag, "Unauthorized")
     }).pipe(Effect.provide(AuthorizationMiddlewareBad)))
 
@@ -97,9 +104,7 @@ layer(Layer.mergeAll(HandlersLayer, HttpServer.layerServices))("UsersApi", (it) 
     Effect.gen(function*() {
       const client = yield* makeClient
 
-      const error = yield* client.users.getById({
-        params: { id: UserId.make("019845e1-682f-4b02-a706-3b2422d13aec") }
-      }).pipe(Effect.flip)
+      const error = yield* client.users.me().pipe(Effect.flip)
       assert.strictEqual(error._tag, "Unauthorized")
     }).pipe(
       Effect.provide(HttpApiMiddleware.layerClient(

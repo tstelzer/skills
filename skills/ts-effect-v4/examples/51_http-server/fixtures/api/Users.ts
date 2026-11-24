@@ -68,23 +68,8 @@ export class UsersApiGroup extends HttpApiGroup.make("users")
       payload: User.jsonCreate,
       success: User.json
     }),
-    HttpApiEndpoint.patch("update", "/:id", {
-      params: {
-        id: UserId
-      },
-      // The `jsonUpdate` variant similarly excludes the id and the managed
-      // timestamps from the update payload.
-      payload: User.jsonUpdate,
-      success: User.json,
-      error: UserNotFound.pipe(
-        HttpApiSchema.asNoContent({
-          decode: () => new UserNotFound()
-        })
-      )
-    }),
     HttpApiEndpoint.get("me", "/me", {
-      success: User.json,
-      error: UserNotFound.pipe(HttpApiSchema.status(404))
+      success: User.json
     })
   )
   // You can apply middleware to entire groups, which is useful for things like

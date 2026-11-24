@@ -6,7 +6,7 @@
  */
 
 import { PgClient } from "@effect/sql-pg"
-import { Array, Config, Context, Effect, Layer, type Option } from "effect"
+import { Config, Context, Effect, Layer } from "effect"
 import { SqlClient, SqlError } from "effect/sql"
 
 // Define a layer for the SqlClient service
@@ -18,23 +18,17 @@ export const SqlClientLayer: Layer.Layer<
 })
 
 export class UserRepository extends Context.Service<UserRepository, {
-  findById(id: string): Effect.Effect<
-    Option.Option<{ readonly id: string; readonly name: string }>,
-    SqlError.SqlError
-  >
+  readonly hasUsers: Effect.Effect<boolean, SqlError.SqlError>
 }>()("myapp/UserRepository", {
   make: Effect.gen(function*() {
     const sql = yield* SqlClient.SqlClient
 
-    const findById = Effect.fn("UserRepository.findById")(function*(id: string) {
-      const results = yield* sql<{
-        readonly id: string
-        readonly name: string
-      }>`SELECT * FROM users WHERE id = ${id}`
-      return Array.head(results)
-    })
+    const hasUsers = sql`SELECT 1 FROM users LIMIT 1`.pipe(
+      Effect.map((rows) => rows.length > 0),
+      Effect.withSpan("UserRepository.hasUsers")
+    )
 
-    return { findById }
+    return { hasUsers }
   })
 }) {
   // Keep the SqlClient requirement visible until dependencies are provided.

@@ -11,27 +11,18 @@ export interface Todo {
   readonly title: string
 }
 
-// Create a test ref service that can be used to store and manipulate test data
-// in layers.
-export class TodoRepoTestRef extends Context.Service<TodoRepoTestRef, Ref.Ref<Array<Todo>>>()("app/TodoRepoTestRef") {
-  static readonly make = Ref.make(Array.empty<Todo>())
-
-  static readonly layer = Layer.effect(this, this.make)
-}
-
 class TodoRepo extends Context.Service<TodoRepo, {
   create(title: string): Effect.Effect<Todo>
   readonly list: Effect.Effect<ReadonlyArray<Todo>>
 }>()("app/TodoRepo") {
   static readonly makeTest = Effect.gen(function*() {
-    const store = yield* TodoRepoTestRef
+    const store = yield* Ref.make(Array.empty<Todo>())
 
-    const create = Effect.fn("TodoRepo.create")(function*(title: string) {
-      const todos = yield* Ref.get(store)
-      const todo = { id: todos.length + 1, title }
-      yield* Ref.set(store, [...todos, todo])
-      return todo
-    })
+    const create = Effect.fn("TodoRepo.create")((title: string) =>
+      Ref.modify(store, (todos) => {
+        const todo = { id: todos.length + 1, title }
+        return [todo, [...todos, todo]]
+      }))
 
     const list = Ref.get(store)
 
@@ -41,12 +32,7 @@ class TodoRepo extends Context.Service<TodoRepo, {
     })
   })
 
-  static readonly layerTest = Layer.effect(this, this.makeTest).pipe(
-    // Provide the test ref layer as a dependency for the test repo layer.
-    // Use Layer.provideMerge so the tests can also access the test ref directly
-    // if needed.
-    Layer.provideMerge(TodoRepoTestRef.layer)
-  )
+  static readonly layerTest = Layer.effect(this, this.makeTest)
 }
 
 class TodoService extends Context.Service<TodoService, {
@@ -74,18 +60,8 @@ class TodoService extends Context.Service<TodoService, {
 
   static readonly layerNoDeps = Layer.effect(this, this.make)
 
-  // You would also add a live layer here that provides real dependencies for
-  // production code.
-  //
-  // static readonly layer = this.layerNoDeps.pipe(
-  //   Layer.provide(TodoRepo.layer)
-  // )
-
   static readonly layerTest = this.layerNoDeps.pipe(
-    // Provide the test repo layer as a dependency for the test service layer.
-    // Use `Layer.provideMerge` so the tests can also access the test repo
-    // directly if needed, as well as the test ref through the repo layer.
-    Layer.provideMerge(TodoRepo.layerTest)
+    Layer.provide(TodoRepo.layerTest)
   )
 }
 
@@ -109,15 +85,11 @@ describe("TodoRepo", () => {
 layer(TodoService.layerTest)("TodoService", (it) => {
   it.effect("tests higher-level service logic", () =>
     Effect.gen(function*() {
-      const ref = yield* TodoRepoTestRef
       const service = yield* TodoService
       const count = yield* service.addAndCount("Review docs")
       const titles = yield* service.titles
 
       assert.strictEqual(count, 1)
       assert.deepStrictEqual(titles, ["Review docs"])
-
-      const todos = yield* Ref.get(ref)
-      assert.deepStrictEqual(todos, [{ id: 1, title: "Review docs" }])
     }))
 })

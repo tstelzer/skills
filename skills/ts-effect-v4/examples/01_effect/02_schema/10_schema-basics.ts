@@ -12,25 +12,25 @@ import { Schema } from "effect"
 //
 // The static `Type` and `Encoded` members are available when you need
 // the decoded or encoded TypeScript representation.
-export class User extends Schema.Class<User>("path/to/module/User")({
+export class User extends Schema.Class<
+  User,
+  { readonly brand: unique symbol }
+>("path/to/module/User")({
   id: Schema.Int,
   name: Schema.NonEmptyString,
   email: Schema.String,
   role: Schema.Literals(["admin", "member"])
 }) {}
 
-// `UserType` will be the type `User`, as schema classes use the class type as
-// the validated type.
-export type UserType = typeof User["Type"]
-
-// Access the encoded type with `typeof YourSchema["Encoded"]`.
-export type UserEncoded = typeof User["Encoded"]
+// Use the class type `User` for decoded values.
+export type UserEncoded = typeof User.Encoded
 
 // Reuse parsers at the edges of your application instead of rebuilding them for
 // every request. Use the Effect-returning APIs when you are already inside
 // Effect code so validation errors remain typed in the error channel.
 export const decodeUser = Schema.decodeUnknownEffect(User)
 export const encodeUser = Schema.encodeEffect(User)
+export const decodeEncodedUser = Schema.decodeEffect(User)
 
 // Pick the parser result that matches the caller's contract. Effect is the
 // default inside an Effect program. Exit and Option are useful when failure is

@@ -1,56 +1,31 @@
 /**
- * @title Writing Effect tests with @effect/vitest
- *
- * Using `it.effect` for Effect-based tests.
+ * @title Testing Effects with it.effect.each and TestClock
  */
-import { assert, describe, it } from "@effect/vitest"
-import { Clock, Effect, Fiber, Schema } from "effect"
+import { assert, it } from "@effect/vitest"
+import { Effect, Fiber } from "effect"
 import { TestClock } from "effect/testing"
+import { validateBatchSize } from "../01_effect/01_basics/02_effect-fn.ts"
 
-describe("@effect/vitest basics", () => {
-  it.effect("runs Effect code with assert helpers", () =>
-    Effect.gen(function*() {
-      const upper = ["ada", "lin"].map((name) => name.toUpperCase())
-      assert.deepStrictEqual(upper, ["ADA", "LIN"])
-      assert.strictEqual(upper.length, 2)
-      assert.isTrue(upper.includes("ADA"))
+it.effect.each([
+  { size: 1, expected: 1 },
+  { size: 8, expected: 8 },
+  { size: 0, expected: "InvalidBatchSize" },
+  { size: -1, expected: "InvalidBatchSize" },
+  { size: 1.5, expected: "InvalidBatchSize" }
+])("checks batch size $size", ({ size, expected }) =>
+  Effect.gen(function*() {
+    const result = yield* validateBatchSize(size).pipe(Effect.match({
+      onSuccess: (value) => value,
+      onFailure: (error) => error._tag
     }))
+    assert.strictEqual(result, expected)
+  }))
 
-  it.effect.each([
-    { input: " Ada ", expected: "ada" },
-    { input: " Lin ", expected: "lin" },
-    { input: " Nia ", expected: "nia" }
-  ])("parameterized normalization %#", ({ input, expected }) =>
-    Effect.gen(function*() {
-      assert.strictEqual(input.trim().toLowerCase(), expected)
-    }))
-
-  it.effect("controls time with TestClock", () =>
-    Effect.gen(function*() {
-      const fiber = yield* Effect.forkChild(
-        Effect.sleep(60_000).pipe(Effect.as("done" as const))
-      )
-
-      // Move virtual time forward to complete sleeping fibers immediately.
-      yield* TestClock.adjust(60_000)
-
-      const value = yield* Fiber.join(fiber)
-      assert.strictEqual(value, "done")
-    }))
-
-  it.live("uses a live service only when integration behavior requires it", () =>
-    Effect.gen(function*() {
-      const startedAt = yield* Clock.currentTimeMillis
-      yield* Effect.sleep(1)
-      const finishedAt = yield* Clock.currentTimeMillis
-      assert.isTrue(finishedAt >= startedAt)
-    }))
-
-  // For property-based testing, use `it.effect.prop` with Schema-based
-  // arbitraries
-  it.effect.prop("reversing twice is identity", [Schema.String], ([value]) =>
-    Effect.gen(function*() {
-      const reversedTwice = value.split("").reverse().reverse().join("")
-      assert.strictEqual(reversedTwice, value)
-    }))
-})
+it.effect("controls time with TestClock", () =>
+  Effect.gen(function*() {
+    const fiber = yield* Effect.forkChild(
+      Effect.sleep(60_000).pipe(Effect.as("done"))
+    )
+    yield* TestClock.adjust(60_000)
+    assert.strictEqual(yield* Fiber.join(fiber), "done")
+  }))

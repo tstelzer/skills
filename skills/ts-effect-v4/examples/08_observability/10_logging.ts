@@ -19,31 +19,10 @@ export const FileLoggerLayer = Logger.layer([
   Layer.provide(NodeFileSystem.layer)
 )
 
-// Define a custom logger for app-specific formatting and routing.
-export const appLogger = Effect.gen(function*() {
-  // Here you could initialize a connection to an external logging service, set
-  // up log file rotation, etc.
-  yield* Effect.logDebug("initializing app logger")
-
-  return yield* Logger.batched(Logger.formatStructured, {
-    window: "1 second",
-    flush: Effect.fn(function*(batch) {
-      // In a real implementation, this is where you would send the batch of log entries to an external logging service or write them to a file.
-      console.log(`Flushing ${batch.length} log entries`)
-    })
-  })
-})
-
-export const AppLoggerLayer = Logger.layer([appLogger]).pipe(
-  Layer.provideMerge(WarnAndAbove) // Start with "Warn" level for the app logger.
-)
-
-// Create a logger layer that uses the default logger for development, and the
-// custom logger for production
 export const LoggerLayer = Layer.unwrap(Effect.gen(function*() {
   const env = yield* Config.String("NODE_ENV").pipe(Config.withDefault("development"))
   if (env === "production") {
-    return AppLoggerLayer
+    return Layer.merge(JsonLoggerLayer, WarnAndAbove)
   }
   return Logger.layer([Logger.defaultLogger])
 }))

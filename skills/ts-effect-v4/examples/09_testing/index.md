@@ -3,7 +3,8 @@
 Use Vitest 5 and the same version of `effect` and `@effect/vitest`.
 
 Use `it.effect` for Effect workflows and `it.live` only when the test requires
-live runtime services. Build fixtures with layers and scoped Effect resources.
+live runtime services. Plain Vitest callbacks leave returned Effects unevaluated.
+Build fixtures with layers and scoped Effect resources.
 Do not patch `process.env`, use raw filesystem promises, or manage cleanup with
 manual `try` / `finally`.
 

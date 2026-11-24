@@ -1,10 +1,12 @@
 ## Writing Effect services
 
-Use services to expose effectful behavior and its dependencies.
+Declare services as classes extending `Context.Service`. Pass the class as the first type argument.
+Use stable keys that name the package, module path, and service.
 
 Put service construction in `make`. Prefer the `Context.Service` `make` option;
 a static `make` effect or a named module export also keeps construction separate.
-Keep dependency access, resource setup, and service methods in `make`.
+Get implementation dependencies in `make` and capture them in service methods.
+Leave caller-owned requirements such as the current request on those methods.
 Keep `layerNoDeps` to `Layer.effect(this, this.make)` and use `layer` to provide
 dependency layers. When no dependencies need wiring, name the construction
 layer `layer` directly.
@@ -18,21 +20,32 @@ or mutate `process.env`, time, randomness, platform state, or other globals
 inside a service implementation or test. Put ambient inputs in a service
 requirement, `Context.Reference`, `Config`, or explicit layer options.
 
-Before using `node:*` or a runtime global, check for an Effect capability such
-as `FileSystem`, `Path`, `Clock`, `SecureRandom`, `Random`, or `Config`. Leave
-these requirements visible on `layerNoDeps`. Add
+Before using `node:*` or a runtime global, check for an Effect capability.
+Use `FileSystem` and `Path` for files, `Clock` or `DateTime` for time, `Random`
+or `SecureRandom` for randomness, and `Config` for environment values. Use
+`HttpClient` for requests, `Effect.log` for logs, and `Effect.sleep` or `Schedule`
+for timers. Leave these requirements visible on `layerNoDeps`. Add
 `NodeServices.layer` or another platform layer at the application boundary.
 
 Use a native API when the Effect capability cannot provide required semantics,
 such as a specific file-open flag. Keep the native call narrow and record why
 the capability is insufficient.
 
+For pure code, check the `Array`, `Record`, and `String` modules for helpers with
+the types and behavior you need. Check differences in inputs and results before replacing a native call.
+
 Let `Config.withDefault` and `Config.option` handle absent values. Invalid
 input and source errors still fail. Put defaults on children of `Config.all`
 to preserve supplied values; a default on the group replaces the whole group.
 
-Reuse the same layer value under one enclosing `Effect.provide` to share its
-services. Independent sibling `Effect.provide` calls build separate instances.
+Merge independent layers. Wire dependencies with `Layer.provide`, or use
+`Layer.provideMerge` when the dependency should also be exposed. `Layer.mergeAll`
+builds layers in parallel and cannot supply one sibling layer to another.
+
+Provide the composed layers once at the entry point. Pass an array for independent layers.
+Reuse the same layer value under that enclosing `Effect.provide` to share its services.
+For an inline single service use `Effect.provideService`, or `Effect.provideServiceEffect`
+when the service comes from an Effect. Keep Layers for shared or scoped services.
 
 ### Crypto and platform services
 

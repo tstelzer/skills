@@ -147,14 +147,12 @@ decode("secret")
 v4
 
 ```ts
-import { Redacted, Schema } from "effect"
+import { Schema } from "effect"
 
 const schema = Schema.RedactedFromValue(Schema.String)
 const decode = Schema.decodeSync(schema)
 
-const redacted = decode("secret")
-console.log(Redacted.value(redacted))
-// secret
+decode("secret")
 ```
 
 `Schema.Redacted(value)` in v4 is the replacement for v3 `Schema.RedactedFromSelf(value)`: it expects the input to already be a `Redacted` value, so both `Type` and `Encoded` are `Redacted<...>`.

@@ -9,7 +9,10 @@ import { Effect, Schema } from "effect"
 export const AccountId = Schema.NonEmptyString.pipe(Schema.brand("AccountId"))
 export type AccountId = typeof AccountId.Type
 
-export class User extends Schema.Class<User>("app/User")({
+export class User extends Schema.Class<
+  User,
+  { readonly brand: unique symbol }
+>("app/User")({
   id: AccountId,
   givenName: Schema.NonEmptyString,
   familyName: Schema.NonEmptyString
@@ -19,26 +22,37 @@ export class User extends Schema.Class<User>("app/User")({
   }
 }
 
+export const exampleUser = User.make({
+  id: AccountId.make("account_1"),
+  givenName: "Ada",
+  familyName: "Lovelace"
+})
+
 export class Admin extends User.extend<Admin>("app/Admin")({
   permissions: Schema.Array(Schema.String)
 }) {}
 
-export class Created extends Schema.TaggedClass<Created>()("Created", {
-  user: User
-}) {}
+export class Created extends Schema.TaggedClass<
+  Created,
+  { readonly brand: unique symbol }
+>()("Created", { user: User }) {}
 
-export class Deleted extends Schema.TaggedClass<Deleted>()("Deleted", {
-  id: AccountId
-}) {}
+export class Deleted extends Schema.TaggedClass<
+  Deleted,
+  { readonly brand: unique symbol }
+>()("Deleted", { id: AccountId }) {}
 
 export const UserEvent = Schema.Union([Created, Deleted])
 
-export class UserNotFound extends Schema.TaggedError<UserNotFound>()(
-  "UserNotFound",
-  { id: AccountId }
-) {}
+export class UserNotFound extends Schema.TaggedError<
+  UserNotFound,
+  { readonly brand: unique symbol }
+>()("UserNotFound", { id: AccountId }) {}
 
-export class InvalidUser extends Schema.Error<InvalidUser>("InvalidUser")({
+export class InvalidUser extends Schema.Error<
+  InvalidUser,
+  { readonly brand: unique symbol }
+>("InvalidUser")({
   message: Schema.NonEmptyString
 }) {}
 

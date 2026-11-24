@@ -33,8 +33,16 @@ Read the [release notes][release] for changes since 4.1.4.
 Check the app's lockfile or installed packages for the exact version. Use matching `@effect/*` packages.
 Check the app's version before using a 4.1.5 API in another patch release.
 
-Use `Context.Service` for services, `Effect.fn` or `Effect.fnUntraced` for functions that return an Effect,
-and `Schema.TaggedError` for typed errors.
+Use `Context.Service` classes for services, `Effect.fn` or `Effect.fnUntraced` for reusable effectful functions,
+and `Schema.TaggedError` for domain failures the caller can handle.
+
+## Oxlint
+
+The topic guidance follows the v4 rules in the [Effect TSGo Oxlint presets][oxlint-presets].
+Use the app's lint config to check which rules and severities apply.
+`recommended` enables the default rules. `strict` promotes those same rules to errors.
+Category presets such as `style` and `effect-native` can enable more rules.
+Check each rule's Effect version and examples in the [rule docs][oxlint-rules].
 
 ## Release requirements
 
@@ -54,6 +62,8 @@ and `Schema.TaggedError` for typed errors.
 - Read the `@stability` tag on the module and the export. `stable` follows semver. `unstable` can break in
   minor releases. `experimental` can break in patch releases.
 - Treat packages outside `effect`, including platform, SQL drivers, AI providers, and Vitest, as unstable.
+- When publishing a library, keep unstable and experimental types out of more stable public signatures.
+  The `maintainers` preset checks for these leaks.
 
 ## More modules in this release
 
@@ -91,8 +101,8 @@ Paths are relative to this file.
     - `20_layer-composition.ts`: `make`, `layerNoDeps`, and dependency wiring with `layer`.
     - `20_layer-unwrap.ts`: building layers from config / effects with `Layer.unwrap`.
   - [04_errors/](./examples/01_effect/04_errors/index.md): error handling.
-    - `01_error-handling.ts`: custom errors, `Effect.catch` / `Effect.catchTag`.
-    - `10_catch-tags.ts`: handle several tagged errors with `Effect.catchTags`.
+    - `01_error-handling.ts`: default a missing port and reject invalid or reserved ports.
+    - `10_catch-tags.ts`: report port errors at a CLI boundary with `Effect.catchTags`.
     - `20_reason-errors.ts`: handling a dependency's existing `reason` field with `catchReason` / `unwrapReason`.
   - [05_resources/](./examples/01_effect/05_resources/index.md): resources and `Scope`s.
     - `10_acquire-release.ts`: `Effect.acquireRelease` lifecycles.
@@ -149,7 +159,7 @@ Paths are relative to this file.
 - **`examples/71_ai/`**: provider-agnostic AI modules.
   - `10_language-model.ts`: `LanguageModel` for text, schema objects, and streaming.
   - `20_tools.ts`: define tools and toolkits, implement handlers.
-  - `30_chat.ts`: stateful chat sessions with history.
+  - `30_chat.ts`: two turns in one chat and a tool loop with a turn limit.
   - `fixtures/`: supporting domain module.
 - **`examples/80_cluster/`**: distributed applications.
   - `10_entities.ts`: define entity RPCs and run them in a cluster.
@@ -158,11 +168,12 @@ Paths are relative to this file.
 
 Before finishing an Effect implementation or review, check the whole change for:
 
-- Direct `node:*`, `process.*`, `Date.now()`, randomness, or global environment
-  access that should use an Effect capability or explicit dependency.
-- Hidden service inputs or platform layers supplied inside implementations instead of where the program starts.
-- Promises managed by hand, `try` / `finally`, or cleanup that should use a scope.
-- `catch` handlers that only log, render, set metadata, or return `void`.
+- Native APIs that bypass an Effect capability or explicit dependency. See the
+  [service rules](./examples/01_effect/03_services/index.md).
+- Public service methods that require internal dependencies, Layers provided inside reusable Effect code,
+  and type assertions that hide missing services or possible failures.
+- Floating or nested Effects, Promises in the success channel, and cleanup that needs a scope.
+- `catch` handlers that discard failures or only log, render, or set metadata.
 - Error wrappers that only rename an error, mark a module boundary, or shorten an error union.
 - `Effect.tryPromise` or `Effect.try` used without a specific failure that callers recognize and can handle.
 - `catch` callbacks that replace recognized errors instead of returning the original values.
@@ -198,3 +209,5 @@ It explains versions, merged packages, release import paths, and API stability. 
 - `migration/schema.md`: Schema v4 migration, including `Redacted`, template literal, and record behavior notes.
 
 [release]: https://github.com/Effect-TS/effect/releases/tag/effect@4.1.5
+[oxlint-presets]: https://github.com/Effect-TS/tsgo/tree/4557ae1c48589ee56d8a8317a99b671c8c91589a/oxlint-presets
+[oxlint-rules]: https://github.com/Effect-TS/tsgo/tree/4557ae1c48589ee56d8a8317a99b671c8c91589a/docs/rules

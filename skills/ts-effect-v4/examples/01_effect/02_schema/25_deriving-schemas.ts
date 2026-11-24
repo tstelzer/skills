@@ -42,7 +42,7 @@ export const MutableCounter = Schema.Struct({
 
 export const Command = Schema.Tuple([
   Schema.String,
-  Schema.Number,
+  Schema.Finite,
   Schema.Boolean
 ])
 
@@ -57,7 +57,7 @@ export const CommandWithRest = Schema.TupleWithRest(
 
 export const Value = Schema.Union([
   Schema.String,
-  Schema.Number
+  Schema.Finite
 ])
 
 // oneOf rejects a value when more than one member matches.

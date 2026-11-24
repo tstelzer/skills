@@ -7,7 +7,7 @@ missing data, empty data, malformed data, and partial results distinct when
 callers respond differently. Decode untrusted response bodies with `Schema` at
 the response boundary.
 
-Use `HttpClient.retryTransient` for transient errors and responses. A
+Use `HttpClient.retryTransient` for requests that are safe to send again. A
 `Retry-After` header sets the minimum retry delay. Reuse `isTransientError`
 and `isTransientResponse` when a custom policy needs the same classification.
 

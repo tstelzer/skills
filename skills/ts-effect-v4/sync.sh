@@ -40,6 +40,7 @@ rsync -a --delete \
   --exclude=/01_effect/03_services/20_layer-composition.ts \
   --exclude=/01_effect/03_services/20_layer-unwrap.ts \
   --exclude=/01_effect/04_errors/01_error-handling.ts \
+  --exclude=/01_effect/04_errors/10_catch-tags.ts \
   --exclude=/01_effect/04_errors/20_reason-errors.ts \
   --exclude=/01_effect/04_errors/index.md \
   --exclude=/01_effect/05_resources/index.md \
@@ -59,6 +60,7 @@ rsync -a --delete \
   --exclude=/06_schedule/index.md \
   --exclude=/07_datetime/index.md \
   --exclude=/08_observability/index.md \
+  --exclude=/08_observability/10_logging.ts \
   --exclude=/08_observability/20_otlp-tracing.ts \
   --exclude=/40_sql/10_basics.ts \
   --exclude=/40_sql/index.md \

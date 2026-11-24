@@ -22,11 +22,7 @@ export const UsersApiHandlersNoDeps = HttpApiBuilder.group(
       }),
       getById: ({ params }) => users.getById(params.id),
       create: ({ payload }) => users.create(payload),
-      update: ({ params, payload }) => users.update(params.id, payload),
-      me: () =>
-        // The Authorization middleware provides the CurrentUser service, so we
-        // can access it here.
-        CurrentUser
+      me: () => CurrentUser
     })
   })
 )

@@ -36,10 +36,13 @@ not replace a schema with predicates or manual parsing.
 
 - Keep `Type` and `Encoded` distinct. `Type` is the decoded domain value;
   `Encoded` is the external representation.
-- Use `decodeUnknown*` for untrusted input. Use `decode*` only when the input is
-  already typed as `Encoded`.
+- Use `decodeUnknown*` for unknown input. Use `decode*` when the input is assignable to `Encoded`.
 - Use Effect-returning parsers inside Effect workflows. Reserve throwing sync
   parsers for boundaries where throwing is the intended contract.
+- Use `Schema.fromJsonString(schema)` for JSON text and `Schema.toCodecJson(schema)` for
+  JSON values. Use `Schema.Unknown` with `fromJsonString` when the shape is unknown.
+- Use `Schema.Finite` or `Schema.FiniteFromString` for finite numbers. Use `Schema.Number`
+  or `Schema.NumberFromString` when the contract accepts `NaN` or infinities.
 - Reuse parser functions instead of rebuilding them for each request or item.
 - A struct drops extra keys by default. Pass `onExcessProperty: "error"` to reject them. Use `Schema.StructWithRest`
   with a `Schema.Record` to keep extra fields that match the record.
@@ -71,6 +74,18 @@ not replace a schema with predicates or manual parsing.
 - Use `Schema.toCodecGoJson` for Go responses whose `null` arrays and records mean empty collections.
   It drops optional-key `null` values and preserves fields that already accept `null`.
   Keep `Schema.toCodecJson` when those states must remain distinct.
+
+### Types and classes
+
+- Derive types with `typeof MySchema.Type` and `typeof MySchema.Encoded`. Use the existing named
+  type at call sites. Build a runtime union with `Schema.Union` and derive its type from the schema.
+- Use `Schema.TaggedStruct` for structs with a literal `_tag` and `Schema.Literals` for a set of literal values.
+- Pass the declared class as `Self`. Use a second type argument such as `{ readonly brand: unique symbol }`
+  for Schema classes, errors, and opaque types. Use an explicit `{}` when structural typing is part of the contract.
+- Use `MyClass.make(fields)` to construct a Schema class from trusted fields and a decoder for unknown input.
+  Keep the generated constructor and put validation in the schema. Keep instance members on `Schema.Class`.
+- Use `Schema.is(MySchema)` to check a decoded value against the schema. Let a tagged class or error use
+  its tag as the identifier when both names match.
 
 ### Coverage boundary
 

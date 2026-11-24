@@ -1,24 +1,18 @@
 /**
- * @title Catch multiple errors with Effect.catchTags
+ * @title Reporting tagged failures at a CLI boundary
  *
- * Use `Effect.catchTags` to handle several tagged errors in one place.
+ * Print the port selected by the first argument. A bad argument exits with 1.
  */
+import { Console, Effect } from "effect"
+import { loadPort } from "./01_error-handling.ts"
 
-import { Effect, Schema } from "effect"
-
-export class ValidationError extends Schema.TaggedError<ValidationError>()("ValidationError", {
-  message: Schema.String
-}) {}
-
-export class NetworkError extends Schema.TaggedError<NetworkError>()("NetworkError", {
-  statusCode: Schema.Int
-}) {}
-
-declare const fetchUser: (id: string) => Effect.Effect<string, ValidationError | NetworkError>
-
-export const userOrFallback = fetchUser("123").pipe(
+process.exitCode = await Effect.runPromise(loadPort(process.argv[2]).pipe(
+  Effect.flatMap((port) => Console.log(port)),
+  Effect.as(0),
   Effect.catchTags({
-    ValidationError: (error) => Effect.succeed(`Validation failed: ${error.message}`),
-    NetworkError: (error) => Effect.succeed(`Network request failed with status ${error.statusCode}`)
+    SchemaError: () =>
+      Console.error("Port must be an integer from 1 to 65535.").pipe(Effect.as(1)),
+    ReservedPort: ({ port }) =>
+      Console.error(`Port ${port} is reserved. Use 1024 or higher.`).pipe(Effect.as(1))
   })
-)
+))
