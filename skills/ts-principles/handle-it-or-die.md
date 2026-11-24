@@ -16,6 +16,10 @@ In Effect, the typed error channel is for failures the application recognizes
 and can handle. Unknown failures and failures with no recovery path are defects.
 Keep their original error values so the application boundary can report them.
 
+At a Rust application boundary, reporting an operational error and stopping the
+work counts as handling it. For example, pass a config file's permission error
+to `main` in `io::Result`, then report it and exit.
+
 External users and internal handlers need different information. A handler may
 need a driver code to recover. An operator needs the cause to debug a failure.
 An HTTP caller needs a safe response. Keeping the original error until this last
