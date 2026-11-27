@@ -1,12 +1,11 @@
 /**
  * @title Using Effect.fn and Effect.fnUntraced
  */
-import { Config, Effect, Schema } from "effect"
+import { Config, Data, Effect } from "effect"
 
-export class InvalidBatchSize extends Schema.TaggedError<InvalidBatchSize>()(
-  "InvalidBatchSize",
-  { size: Schema.Number }
-) {}
+export class InvalidBatchSize extends Data.TaggedError("InvalidBatchSize")<{
+  readonly size: number
+}> {}
 
 // This check needs no tracing span.
 export const validateBatchSize = Effect.fnUntraced(

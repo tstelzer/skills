@@ -7,11 +7,12 @@ Put service construction in `make`. Prefer the `Context.Service` `make` option;
 a static `make` effect or a named module export also keeps construction separate.
 Get implementation dependencies in `make` and capture them in service methods.
 Leave caller-owned requirements such as the current request on those methods.
-Keep `layerNoDeps` to `Layer.effect(this, this.make)` and use `layer` to provide
-dependency layers. When no dependencies need wiring, name the construction
-layer `layer` directly.
+Expose `layer` with the service's usual dependencies. For example:
+`static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(Database.layer))`.
+When a caller needs different wiring, expose `layerNoDeps = Layer.effect(this, this.make)`
+and build `layer` from it. When there are no dependencies to wire, use `layer = Layer.effect(this, this.make)`.
 
-Inline construction in `layerNoDeps` only for a tiny service that takes a
+Inline construction in a layer only for a tiny service that takes a
 couple of simple lines. Anything more complex must use a separate `make`.
 Apply the same split to variants such as `makeMemory` and `layerMemory`.
 
@@ -24,7 +25,7 @@ Before using `node:*` or a runtime global, check for an Effect capability.
 Use `FileSystem` and `Path` for files, `Clock` or `DateTime` for time, `Random`
 or `SecureRandom` for randomness, and `Config` for environment values. Use
 `HttpClient` for requests, `Effect.log` for logs, and `Effect.sleep` or `Schedule`
-for timers. Leave these requirements visible on `layerNoDeps`. Add
+for timers. Leave these requirements visible until the application supplies them. Add
 `NodeServices.layer` or another platform layer at the application boundary.
 
 Use a native API when the Effect capability cannot provide required semantics,

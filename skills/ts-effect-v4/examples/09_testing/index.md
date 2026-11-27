@@ -16,6 +16,13 @@ Test public behavior. Do not add tests for pass-through Effect wrappers. At an
 external boundary, cover the distinct missing, empty, malformed, partial,
 cleanup, and exact-value-preservation cases that affect callers.
 
+Use `Deferred` when a test must interrupt work at a specific point. Have the worker signal `started` when it
+enters the operation and `cleanedUp` when its cleanup finishes. In the test, await `started`, interrupt the fiber,
+then check `Deferred.isDone(cleanedUp)`. A sleep cannot tell you whether the worker reached the operation.
+
+To test that two calls overlap, make the first wait on a closed `Latch`. Open it when the second call arrives.
+If the code runs them one at a time, the second call cannot open the latch.
+
 For property tests, pass Schemas or native `Arbitrary` values to `it.prop` or
 `it.effect.prop`. Set run options under `arbitrary`. See the
 [4.1.5 Arbitrary guide](https://github.com/Effect-TS/effect/blob/effect@4.1.5/packages/effect/ARBITRARY.md).

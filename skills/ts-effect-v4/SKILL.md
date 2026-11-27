@@ -33,8 +33,8 @@ Read the [release notes][release] for changes since 4.1.4.
 Check the app's lockfile or installed packages for the exact version. Use matching `@effect/*` packages.
 Check the app's version before using a 4.1.5 API in another patch release.
 
-Use `Context.Service` classes for services, `Effect.fn` or `Effect.fnUntraced` for reusable effectful functions,
-and `Schema.TaggedError` for domain failures the caller can handle.
+Use `Context.Service` classes for services and `Effect.fn` or `Effect.fnUntraced` for reusable effectful functions.
+Use `Data.TaggedError` for local domain failures and `Schema.TaggedError` when the error needs a schema.
 
 ## Oxlint
 
@@ -104,7 +104,8 @@ Paths are relative to this file.
     - `01_error-handling.ts`: default a missing port and reject invalid or reserved ports.
     - `10_catch-tags.ts`: report port errors at a CLI boundary with `Effect.catchTags`.
     - `20_reason-errors.ts`: handling a dependency's existing `reason` field with `catchReason` / `unwrapReason`.
-  - [05_resources/](./examples/01_effect/05_resources/index.md): resources and `Scope`s.
+   - [05_resources/](./examples/01_effect/05_resources/index.md): resource lifetimes, jobs by key with `FiberMap`,
+     and scheduled refresh with `Resource.auto`.
     - `10_acquire-release.ts`: `Effect.acquireRelease` lifecycles.
     - `20_layer-side-effects.ts`: background tasks via `Layer.effectDiscard`.
     - `30_layer-map.ts`: keyed dynamic resources with `LayerMap.Service`.
@@ -132,7 +133,7 @@ Paths are relative to this file.
 - **`examples/08_observability/`**: logging, tracing, metrics.
   - `10_logging.ts`: configure loggers and log-level filtering.
   - `20_otlp-tracing.ts`: Otlp tracing + log export layer.
-- [09_testing/](./examples/09_testing/index.md): testing with `@effect/vitest`.
+- [09_testing/](./examples/09_testing/index.md): testing with `@effect/vitest`, including cancellation with `Deferred`.
   - `10_effect-tests.ts`: `it.effect` tests.
   - `20_layer-tests.ts`: testing services with shared layers.
 - **`examples/10_predicate/`**: runtime type guards.

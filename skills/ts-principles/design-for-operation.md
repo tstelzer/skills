@@ -110,6 +110,10 @@ the next iteration boundary, and idempotency keys plus the checkpoint
 make resume safe: every committed customer is skipped, the in-flight
 one can be retried without duplicating committed work.
 
+For a stream that can resume after a disconnect, document when it saves its position.
+Tell consumers which events they may receive twice and how to recognize a duplicate.
+State when replay is no longer possible and whether consumers can recover what they missed.
+
 ### timeouts at boundaries
 
 Weak:
@@ -202,6 +206,10 @@ const chargeOrder = (orderId: OrderId, amount: Money) =>
 Domain errors like `CardDeclined` skip the schedule and propagate. The
 exponential schedule and the cap on attempts are explicit values at the
 call site.
+
+If a create request times out, the resource may already exist. Before retrying, look it up by a stable ID.
+If it belongs to this operation, keep it and apply only the changes still needed.
+If you cannot tell whether the create succeeded, report that uncertainty instead of issuing another create.
 
 ### bounded queues for backpressure
 

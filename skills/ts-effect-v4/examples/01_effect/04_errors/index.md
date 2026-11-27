@@ -4,8 +4,9 @@
 - Do not wrap errors just to rename them, mark a module boundary, or shorten an error union.
 - Keeping `cause` or `reason` does not justify a needless wrapper.
 - Preserve recognized technical errors as the original values and types.
-- Use `Schema.TaggedError` for domain errors that callers need to handle. Keep
-  `Error`, `any`, and `unknown` out of error types you define. Avoid a payload field named `name`.
+- Use `Data.TaggedError` when a caller handles a domain error by its tag and fields inside the process.
+  Use `Schema.TaggedError` when a boundary needs to encode or decode the error, such as an RPC response.
+  Keep `Error`, `any`, and `unknown` out of error types you define. Avoid a payload field named `name`.
 - Put operation details in logs and traces instead of adding an error class.
 
 ### Adapt Promise and throwing APIs

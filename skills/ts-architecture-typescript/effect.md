@@ -19,9 +19,7 @@
 - Assemble the application's Layer in the entrypoint.
 - Keep required services visible in the types until the entrypoint supplies them.
 - Put service construction in `make`.
-- Define `layerNoDeps` as `Layer.effect(this, this.make)`.
-- Use `layer` to provide the service's dependencies.
-- When no dependencies need wiring, name the construction Layer `layer`.
+- Expose `layer` with the service's usual dependencies. Add `layerNoDeps` only when a caller needs to supply its own.
 - Load each part of the application's typed settings during startup.
 - Read settings through `Config` or pass them as Layer inputs.
 - Keep `process.env` reads out of service code.
