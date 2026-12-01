@@ -73,7 +73,9 @@ After approval, move accepted decisions into the relevant sections and remove re
 Omit the section when none remain.
 
 Keep technical detail at the level needed to judge the design.
-Show domain models and contracts with type declarations. Include fields and variants that express design decisions.
+When a data shape clarifies a design choice, show it with a type declaration or a small JSON example.
+When an operation’s inputs and outputs matter to the design, show its signature in the project’s language.
+Include only the details needed to explain the choice.
 Explain responsibilities and reasons in prose. Keep implementation details such as worker methods out.
 Use source references only to illustrate a decision. Keep the explanation understandable without opening the source.
 Avoid line numbers and details tied to file layout. Code movement does not require a design rewrite.
