@@ -106,14 +106,16 @@ Open with the problem and intended result.
 Link to the agreed design when one exists. Include only the context needed to carry out the work.
 
 Use numbered tasks with headings that name the action.
-Use bullets as the main format. Give each action, constraint, or reason its own bullet.
-Put reasons beside the changes they explain.
+Describe routine changes and behavior in short bullets. Put reasons beside the changes they explain.
+Name exact affected files and relevant interfaces. Omit line numbers.
 
-Explain changes in plain words and code. Name exact affected files and relevant interfaces. Omit line numbers.
-Show code for contracts and logic the implementer would otherwise have to design, such as a type or database query.
-Use focused snippets or small diffs with real project names and APIs.
-Prefer code when it explains a change more clearly than prose. Show the essential logic and leave out boilerplate.
-Put snippets beside the action they explain. Use prose for reasons and constraints the code does not show.
+Show data shapes and their relationships in the project's type syntax, e.g. use TypeScript types and interfaces to propose data shapes and contracts.
+Use a signature when it shows how inputs relate to results. Refer to unchanged types by name.
+Include a sample payload when its values explain something the type does not.
+
+Use a focused snippet or small diff for logic the implementer would otherwise have to design, such as a database query.
+Use real project names and APIs. Put snippets beside the action. Use prose for constraints the code does not show.
+Format snippets like project code, including JSON examples.
 Keep command output out of the plan.
 
 Include prerequisites and nearby excluded work only when they affect the reader's actions.
@@ -140,7 +142,7 @@ Before requesting approval, check:
 - Non-trivial behavior changes have meaningful checks.
 - Commands and expected results are stated.
 - Unresolved choices appear only in `## Open Questions`; affected tasks name their blockers.
-- The snippets show the chosen contracts and non-obvious logic in enough detail to implement them.
+- The types show which shapes are valid. Snippets show enough of the non-obvious logic to implement it.
 - The plan contains no progress reports or work history.
 - Information needed after implementation has a lasting home outside the plan.
 - The first line contains the required notice.
@@ -208,7 +210,7 @@ Blocked by: <open question or external dependency>
 - <Reason needed to understand the work>
 
 ```<language>
-<Focused snippet or small diff showing the chosen contract or logic>
+<Type or signature for a contract, or a focused snippet for non-obvious logic. Omit for prose-only tasks.>
 ```
 
 Tests:
