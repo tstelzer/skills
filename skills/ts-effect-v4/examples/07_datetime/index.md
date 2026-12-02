@@ -7,6 +7,8 @@ and calendar arithmetic.
 
 `DateTime.make` treats strings without a time zone, such as `2024-1-15`, as UTC.
 Use `DateTime.makeZoned` with a `timeZone` and `adjustForTimeZone: true` for local clock time in a known zone.
+`DateTime.setParts` keeps the original offset when it is valid for the edited local time. For example,
+changing `03:30 EST` to `01:30` on a fall-back day keeps the second occurrence (`01:30 EST`).
 
 Use `Duration.fromIso` and `Duration.formatIso` for fixed-length ISO 8601
 durations. Both return `Option`; parsing rejects years and months, and

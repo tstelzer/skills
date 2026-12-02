@@ -6,7 +6,7 @@
  */
 import { OpenAiClient, OpenAiLanguageModel, OpenAiTool } from "@effect/ai-openai"
 import { Config, Context, Effect, Layer, Schema } from "effect"
-import { AiError, LanguageModel, Tool, Toolkit } from "effect/ai"
+import { AiError, LanguageModel, Prompt, Tool, Toolkit } from "effect/ai"
 import { FetchHttpClient } from "effect/http"
 
 // ---------------------------------------------------------------------------
@@ -89,8 +89,12 @@ const ProductToolkitLayer = ProductToolkit.toLayer(Effect.gen(function*() {
         new Product({ id: ProductId.make("p-2"), name: `${query} gadget`, price: 29.99 })
       ].slice(0, maxResults)
     }),
-    GetInventory: Effect.fn("ProductToolkit.GetInventory")(function*({ productId }) {
-      return { productId, available: 42 }
+    GetInventory: Effect.fn("ProductToolkit.GetInventory")(function*({ productId }, context) {
+      const inventory = { productId, available: 42 }
+      yield* context.modelOutput([
+        Prompt.textPart({ text: `${inventory.available} units available` })
+      ])
+      return inventory
     })
   })
 }))

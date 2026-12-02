@@ -4,9 +4,9 @@
 
 Base: `cab7f2e3493e4a3dceda27cb1b6d28c4599cb939` (`cab7f2e3493e4a3dceda27cb1b6d28c4599cb939`)
 
-Upstream API diff head: `ca9de3c912ddb035a52b0f3f24e36ac453e417ae`
+Upstream API diff head: `3260f0d3535bf9c711e131a8d25c626f6de44580`
 
-Target release: `effect@4.1.5` (`e3aca1f1484e623cee09b7f3fa18d6ff5d66c0e8`).
+Target release: `effect@4.2.0` (`b16fde22dd9ade441a56c0b05006b171cf3a31a8`).
 
 This reference combines the upstream API diff with corrections for the target release.
 
@@ -297,6 +297,7 @@ effect/Stream -> effect/Stream (barrel: effect)
 effect/String -> effect/String (barrel: effect)
 effect/Struct -> effect/Struct (barrel: effect)
 effect/SubscriptionRef -> effect/SubscriptionRef (barrel: effect)
+effect/Supervisor -> effect/Supervisor (barrel: effect)
 effect/Symbol -> effect/Symbol (barrel: effect)
 effect/SynchronizedRef -> effect/SynchronizedRef (barrel: effect)
 effect/Take -> effect/Take (barrel: effect)
@@ -741,7 +742,6 @@ effect/rpc/Utils (barrel: effect/rpc)
 - `effect/StreamHaltStrategy`: No single module replacement; follow the curated per-API guidance below.
 - `effect/Streamable` -> `none`: Removed in v4 with no direct replacement. Instead of extending Streamable.Class, expose the underlying stream as a value (e.g. a property or method built with Stream.suspend).
 - `effect/Subscribable`: No single module replacement; follow the curated per-API guidance below.
-- `effect/Supervisor`: No single module replacement; follow the curated per-API guidance below.
 - `effect/TArray`: No single module replacement; follow the curated per-API guidance below.
 - `effect/TDeferred` -> `effect/TxDeferred`
 - `effect/TMap` -> `effect/TxHashMap`
@@ -6115,11 +6115,15 @@ effect/rpc/Utils (barrel: effect/rpc)
 
 ### `@effect/cluster/MessageStorage`
 
-- `MessageStorage.Encoded` -> `effect/cluster/MessageStorage#Encoded`: Moved into core Effect; use the v4 Envelope.Encoded and Reply.Encoded aliases. Custom drivers now implement batched resetAddresses, and unprocessedMessages receives optional limit and address filters.
+- `MessageStorage.Encoded` -> `effect/cluster/MessageStorage#Encoded`: Use `Envelope.Encoded` and `Reply.Encoded`.
+  Implement `resetAddresses` and `requestsForAddress`. `unprocessedMessages` takes optional limit and address filters.
 
-- `MessageStorage.make` -> `effect/cluster/MessageStorage#make`: Moved into core Effect. Context service projections now use the Service property instead of Type. Custom service implementations must also provide resetAddresses for batched mailbox resets.
+- `MessageStorage.make` -> `effect/cluster/MessageStorage#make`: Use the `Service` property in place of `Type`.
+  Implement `resetAddresses` for batched mailbox resets and `requestsForAddress` to read every saved request for
+  an address and RPC tag, including processed requests.
 
-- `MessageStorage.makeEncoded` -> `effect/cluster/MessageStorage#makeEncoded`: Moved into core Effect. Custom encoded drivers must replace resetAddress with resetAddresses and may use the new limit and addresses options passed to unprocessedMessages.
+- `MessageStorage.makeEncoded` -> `effect/cluster/MessageStorage#makeEncoded`: Replace `resetAddress` with
+  `resetAddresses` and implement `requestsForAddress`. Use `limit` and `addresses` to filter `unprocessedMessages`.
 
 ### `@effect/cluster/Reply`
 
@@ -6560,7 +6564,10 @@ effect/rpc/Utils (barrel: effect/rpc)
 
 ### `@effect/opentelemetry/NodeSdk`
 
-- `NodeSdk.Configuration` -> `NodeSdk.Configuration`: The configuration interface remains; v4 adds metricTemporality and loggerMergeWithExisting options.
+- `NodeSdk.Configuration` -> `NodeSdk.Configuration`: Use OpenTelemetry JS SDK 3.x. `tracerConfig` takes
+  `TracerProviderOptions` from `@opentelemetry/sdk-trace`; `loggerProviderConfig` takes `LoggerProviderOptions`
+  from `@opentelemetry/sdk-logs`. Set samplers and span limits in `tracerConfig` to replace the old environment
+  settings. The `metricTemporality` and `loggerMergeWithExisting` options remain available.
 
 ### `@effect/opentelemetry/Otlp`
 
@@ -6613,7 +6620,9 @@ effect/rpc/Utils (barrel: effect/rpc)
 
 ### `@effect/opentelemetry/WebSdk`
 
-- `WebSdk.Configuration` -> `WebSdk.Configuration`: The configuration interface remains; v4 adds metricTemporality and loggerMergeWithExisting options.
+- `WebSdk.Configuration` -> `WebSdk.Configuration`: Use the same SDK 3.x provider option types as `NodeSdk`.
+  The `metricTemporality` and `loggerMergeWithExisting` options remain available.
+  See [OpenTelemetry SDK migration](../examples/08_observability/index.md#sampling-and-sdk-migration).
 
 ### `@effect/platform-browser/BrowserHttpClient`
 
@@ -6983,11 +6992,15 @@ effect/rpc/Utils (barrel: effect/rpc)
 
 - `CommandExecutor.CommandExecutor` -> `ChildProcessSpawner.ChildProcessSpawner`: The executor service moved to effect/process/ChildProcessSpawner and was renamed.
 
-- `CommandExecutor.Process` -> `ChildProcessSpawner.ChildProcessHandle`: Running-process handles were renamed and moved to ChildProcessSpawner.
+- `CommandExecutor.Process` -> `ChildProcessSpawner.ChildProcessHandle`: Supply `exitStatus` in custom handles.
+  Match `Exited` for an exit code and `Signaled` for a terminating signal.
 
 - `CommandExecutor.Process.Id` -> `ChildProcessSpawner.ProcessId`: The process-id brand is now exported directly.
 
 - `CommandExecutor.ProcessTypeId` -> `none`: The ChildProcessHandle marker is internal in v4; use the ChildProcessHandle interface.
+
+- `CommandExecutor.Signal` -> `ChildProcess.Signal`: Import the type from `effect/process/ChildProcess`.
+  Include `SIGEMT` in exhaustive matches.
 
 - `CommandExecutor.TypeId` -> `none`: The Context.Service class replaces the public executor type-id alias.
 
@@ -6996,6 +7009,10 @@ effect/rpc/Utils (barrel: effect/rpc)
 ### `@effect/platform/Cookies`
 
 - `Cookies.CookieTypeId` -> `Cookies.isCookie`: The cookie brand is private in v4; use the public refinement instead of reading the type-id symbol.
+
+- `Cookies.Cookies` -> `Cookies.Cookies`: `cookies` is a `ReadonlyArray<Cookie>` in last-set order. A cookie replaces
+  another only when name, domain and path match. Use `Cookies.get(cookies, name)` to look up the last one with that
+  name, or iterate `cookies.cookies` to preserve every variant.
 
 - `Cookies.CookiesError` -> `Cookies.CookiesError`: The error tag is CookiesError rather than CookieError. Update catchTag calls and \_tag comparisons; validation details are in the reason field.
 
@@ -7015,7 +7032,7 @@ effect/rpc/Utils (barrel: effect/rpc)
 
 - `Error.PlatformError` -> `PlatformError.PlatformError`: The module moved to effect/PlatformError and PlatformError became a wrapper class around BadArgument or SystemError.
 
-- `Error.SystemErrorReason` -> `PlatformError.SystemErrorTag`: The normalized system-error reason union was renamed.
+- `Error.SystemErrorReason` -> `PlatformError.SystemErrorTag`: Include `DirectoryNotEmpty` in exhaustive matches.
 
 - `Error.TypeId` -> `none`: The PlatformError runtime marker is internal in v4; use the PlatformError class/tag.
 
@@ -7481,10 +7498,9 @@ effect/rpc/Utils (barrel: effect/rpc)
 
 ### `@effect/platform/HttpClient`
 
-- `HttpClient.withCookiesRef` -> `HttpClient.withCookiesRef`: Pass `Ref<ReadonlyArray<Cookies.Cookie>>`.
-  Seed it with `Cookies.mergeIntoArray` or cookies with explicit domains. Cookies without domains are not sent.
-
-- `HttpClient.SpanNameGenerator` -> `HttpClient.SpanNameGenerator`: The interface became a Context.Reference containing the generator function.
+- `HttpClient.SpanNameGenerator` -> `HttpClient.SpanNameGenerator`: Provide the reference with a function taking
+  `(request, { template })`. Generated clients use names such as `GET /users/:id`; use `(request) => request.method`
+  for method-only names.
 
 - `HttpClient.TypeId` -> `HttpClient.isHttpClient`: The brand key is private in v4; use the public runtime refinement.
 
@@ -7512,7 +7528,9 @@ effect/rpc/Utils (barrel: effect/rpc)
 
 - `HttpClient.transform` -> `effect/http/HttpClient#transform`: Moved to the v4 HTTP module with the same request-aware transformation shape.
 
-- `HttpClient.withCookiesRef` -> `HttpClient.withCookiesRef`: Pass a Ref\<ReadonlyArray\<Cookies.Cookie\>\> instead of a Ref\<Cookies\>. Stored cookies are sent only to a matching host, path and scheme, and a cookie without a domain is never sent; seed the ref with Cookies.mergeIntoArray for the target URL or with cookies that set a domain.
+- `HttpClient.withCookiesRef` -> `HttpClient.withCookiesRef`: Pass `Ref<ReadonlyArray<Cookies.Cookie>>` in place
+  of `Ref<Cookies>`. Seed it with `Cookies.mergeIntoArray` for the target URL or with cookies that set a domain.
+  Stored cookies are sent only to a matching host, path, and scheme. Same-name cookies can coexist.
 
 - `HttpClient.withSpanNameGenerator` -> `HttpClient.transformResponse(Effect.provideService(HttpClient.SpanNameGenerator, f))`: The convenience combinator was removed; provide the reference around response effects.
 
@@ -8486,7 +8504,8 @@ effect/rpc/Utils (barrel: effect/rpc)
   elements) are Date values with millisecond precision; infinity, -infinity, and out-of-range values become invalid
   Dates. Numeric readers can use getTime() or register numeric codecs. Date parameters bind as timestamptz; use
   PgTypes.timestamp(value) to preserve UTC fields when writing a timestamp column instead of applying the session
-  TimeZone.
+  TimeZone. Built-in ranges decode to `PgTypes.Range` and multiranges to arrays of ranges. This also applies
+  inside PostgreSQL arrays. Use `column::text` when a caller needs the server's text representation.
 
 - `PgClient.PgClientFromPoolOptions` -> `none`: The node-pg Pool wrapper options were removed with fromPool. Use PgClient.PgPoolConfig with PgClient.make or PgClient.layer.
 
@@ -10796,7 +10815,8 @@ Arbitrary.schema(schema)
 
 - `Effect.summarized` -> `Effect.gen`: Run the summary Effect before and after the target Effect and combine the two measurements explicitly. Adapt arguments and imports to the v4 API.
 
-- `Effect.supervised` -> `FiberSet`: Track explicitly forked Fibers in a scoped `FiberSet` instead of installing a runtime Supervisor. Adapt arguments and imports to the v4 API.
+- `Effect.supervised` -> `Effect.withSupervisor`: Runs the effect in a new child fiber and joins it.
+  The supervisor observes that fiber and its descendants. Use a scoped `FiberSet` to track fibers you fork explicitly.
 
 - `Effect.tagMetrics` -> `Metric.withAttributes`: Convert key/value tags to metric attributes. Adapt arguments and imports to the v4 API.
 
@@ -11232,7 +11252,8 @@ for constraints, custom generators, replay tokens, and failure handling.
 
 - `Fiber.done` -> `Effect.runFork`: Exit is an Effect in v4, so pass the Exit to Effect.runFork when a completed Fiber handle is required.
 
-- `Fiber.dumpAll` -> `none`: Fiber dump and global diagnostic APIs were removed; retain explicit fibers and inspect id and pollUnsafe where needed.
+- `Fiber.dumpAll` -> `none`: There is no global dump. Install a `Supervisor` to record the fibers and waits in
+  the part of the program you need to diagnose.
 
 - `Fiber.fail` -> `Effect.runFork(Effect.fail(error))`: Synthetic Fiber constructors were removed; run the corresponding Effect when a Fiber handle is required.
 
@@ -11272,15 +11293,17 @@ for constraints, custom generators, replay tokens, and failure handling.
 
 - `Fiber.pretty` -> `none`: Runtime fiber pretty-printing was removed; format the public id and polled Exit explicitly.
 
-- `Fiber.roots` -> `none`: The runtime no longer exposes a global root-fiber registry; track application fibers explicitly.
+- `Fiber.roots` -> `none`: There is no global root-fiber registry. Use `Supervisor.layer` on a built `ManagedRuntime`
+  to observe roots as they start (`parent === undefined` in `onStart`).
 
 - `Fiber.scoped` -> `Fiber.runIn`: Register the Fiber in an explicit Scope with Fiber.runIn; acquire the current Scope when migrating the old effectful form.
 
-- `Fiber.status` -> `fiber.pollUnsafe()`: FiberStatus was removed; undefined means not completed and an Exit means completed, with no public running/suspended distinction.
+- `Fiber.status` -> `fiber.pollUnsafe()`: `undefined` means the fiber has not completed; an `Exit` means it has.
+  To observe waits, install a `Supervisor` with `onBlock` and `onUnblock` hooks before the fiber is created.
 
 - `Fiber.succeed` -> `Effect.runFork(Effect.succeed(value))`: Synthetic Fiber constructors were removed; run the corresponding Effect when a Fiber handle is required.
 
-- `Fiber.unsafeRoots` -> `none`: The runtime no longer exposes a global root-fiber registry; track application fibers explicitly.
+- `Fiber.unsafeRoots` -> `none`: Track roots with `Supervisor.layer` as for `Fiber.roots`.
 
 - `Fiber.void` -> `Effect.runFork(Effect.void)`: Synthetic Fiber constants were removed; run Effect.void when a completed Fiber\<void\> is required.
 
@@ -11402,7 +11425,8 @@ for constraints, custom generators, replay tokens, and failure handling.
 
 - `FiberRef.currentSchedulingPriority` -> `none`: The ambient scheduling-priority FiberRef was removed; use explicit scheduler operations where priority is needed.
 
-- `FiberRef.currentSupervisor` -> `none`: The Supervisor and ambient supervisor FiberRef APIs were removed; track fibers explicitly with FiberSet or FiberMap.
+- `FiberRef.currentSupervisor` -> `Supervisor.Supervisor`: A fiber reads the reference at creation.
+  Providing it directly replaces the supervisor for new forks; `Supervisor.layer` and `Effect.withSupervisor` add one.
 
 - `FiberRef.currentTracerEnabled` -> `References.TracerEnabled`: Built-in FiberRefs are now Context.Reference values; yield the reference or provide it with Effect.provideService.
 
@@ -11448,7 +11472,7 @@ for constraints, custom generators, replay tokens, and failure handling.
 
 - `FiberRef.unsafeMakePatch` -> `Context.Reference`: Define a normal Context.Reference; custom Differ, fork patches, and join behavior are not supported in v4.
 
-- `FiberRef.unsafeMakeSupervisor` -> `none`: Supervisor and FiberRef were removed; track managed fibers explicitly with FiberSet or FiberMap.
+- `FiberRef.unsafeMakeSupervisor` -> `none`: Fibers read the built-in `Supervisor.Supervisor` reference.
 
 - `FiberRef.update` -> `Ref.update`: Use Ref for mutable state; for fiber-local configuration compute a value and scope it with Effect.provideService.
 
@@ -16362,23 +16386,33 @@ switch (strategy) {
 
 ### `effect/Supervisor`
 
-- `Supervisor.AbstractSupervisor` -> `none`: The ambient Supervisor abstraction and runtime event hooks were removed.
+- `Supervisor.AbstractSupervisor` -> `Supervisor.Supervisor`: Implement the interface with an object or class.
 
-- `Supervisor.Supervisor` -> `none`: Ambient fiber supervision was removed; use structured concurrency or explicit FiberSet and FiberMap tracking.
+- `Supervisor.Supervisor` -> `Supervisor.Supervisor`: Implement `onStart`, `onEnd`, `onBlock`, and `onUnblock`.
+  Replace `onSuspend` and `onResume` with block hooks, which fire on waits but not scheduler yields.
+  Hooks run synchronously and must not throw or run Effects. Use `Tracer.context` in place of `onEffect`,
+  and `Supervisor.combine` in place of `zip`. The interface has no `value`.
 
-- `Supervisor.Supervisor.Variance` -> `none`: The Supervisor abstraction and its variance marker were removed.
+- `Supervisor.Supervisor.Variance` -> `none`: The interface has no type parameter.
 
-- `Supervisor.SupervisorTypeId` -> `none`: The Supervisor abstraction and its type identifier were removed.
+- `Supervisor.SupervisorTypeId` -> `none`: Any object implementing the four hooks is a `Supervisor.Supervisor`.
 
-- `Supervisor.addSupervisor` -> `none`: Layer-installed ambient supervision was removed; use structured concurrency and explicit FiberSet or FiberMap tracking.
+- `Supervisor.addSupervisor` -> `Supervisor.layer`: Adds to the current supervisor. A built `ManagedRuntime`
+  reports roots and forks. Under `Layer.launch` or `runMain` the root already exists; use `Effect.withSupervisor`
+  around `main` to observe it in a new child.
 
-- `Supervisor.fibersIn` -> `FiberSet`: Use a scoped FiberSet and explicitly run or add fibers; it does not ambiently observe every descendant.
+- `Supervisor.fibersIn` -> `FiberSet`: Use a scoped set for fibers you fork explicitly. For all descendants,
+  keep a set in the supervisor's `onStart` and `onEnd` hooks.
 
-- `Supervisor.fromEffect` -> `none`: The Supervisor abstraction and its effect-valued observation hook were removed.
+- `Supervisor.fromEffect` -> `none`: Use the Effect directly where you read `value`.
 
-- `Supervisor.none` -> `none`: The Supervisor abstraction was removed; normal structured concurrency needs no no-op supervisor.
+- `Supervisor.none` -> `undefined`: Provide `undefined` to the `Supervisor.Supervisor` reference to turn off
+  supervision for a region's forks.
 
-- `Supervisor.unsafeTrack` -> `FiberSet`: Use scoped FiberSet.make and explicitly run or add fibers; there is no unsafe unscoped ambient tracker.
+- `Supervisor.track` -> `none`: Track starts and exits in your own supervisor. Hold fibers weakly if they can
+  block forever, or use `FiberSet` for fibers you fork explicitly.
+
+- `Supervisor.unsafeTrack` -> `none`: Use the same tracking choices as for `Supervisor.track`.
 
 ### `effect/Symbol`
 

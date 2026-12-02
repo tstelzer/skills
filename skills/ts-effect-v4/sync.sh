@@ -62,6 +62,7 @@ rsync -a --delete \
   --exclude=/08_observability/index.md \
   --exclude=/08_observability/10_logging.ts \
   --exclude=/08_observability/20_otlp-tracing.ts \
+  --exclude=/10_predicate/index.md \
   --exclude=/40_sql/10_basics.ts \
   --exclude=/40_sql/index.md \
   --exclude=/50_http-client/10_basics.ts \
@@ -86,6 +87,7 @@ rsync -a --delete \
   --exclude=/71_ai/20_tools.ts \
   --exclude=/71_ai/30_chat.ts \
   --exclude=/80_cluster/index.md \
+  --exclude=/90_ui/index.md \
   "$snapshot/ai-docs/src/" "$here/examples/"
 
 # 2. migration: preserve guides with local corrections to the upstream API map.
@@ -99,8 +101,8 @@ rsync -a --delete \
   --include='/*.md' --exclude='*' "$snapshot/migration/" "$here/migration/"
 # Link to the release source because the handbook does not copy ARBITRARY.md.
 arbitrary_url="https://github.com/Effect-TS/effect/blob/effect@$version/packages/effect/ARBITRARY.md"
-sed -i "s#](../packages/effect/ARBITRARY.md)#]($arbitrary_url)#" \
-  "$here/migration/schema.md"
+sed -i "s#]([^() ]*/packages/effect/ARBITRARY\\.md)#]($arbitrary_url)#" \
+  "$here/migration/schema.md" "$here/examples/09_testing/index.md"
 sed -i 's/semantics, see \[Arbitrary/semantics, see\n[Arbitrary/' \
   "$here/migration/schema.md"
 

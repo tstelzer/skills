@@ -4,7 +4,8 @@
  * Derive external representations from the domain schema. Preserve opaque
  * values exactly unless their boundary contract defines normalization.
  */
-import { Schema } from "effect"
+import { Result, Schema } from "effect"
+import { Yaml } from "effect/encoding"
 
 export const AuditEntry = Schema.Struct({
   id: Schema.String,
@@ -17,6 +18,11 @@ export const AuditEntryJson = Schema.toCodecJson(AuditEntry)
 
 // Parse a JSON string, then validate the parsed value with AuditEntryJson.
 export const AuditEntryFromJsonString = Schema.fromJsonString(AuditEntryJson)
+
+// YAML syntax errors and entries that fail the schema stay distinct.
+const decodeAuditEntry = Schema.decodeUnknownResult(AuditEntryJson)
+export const decodeAuditEntryYaml = (source: string) =>
+  Result.flatMap(Yaml.parse(source), decodeAuditEntry)
 
 export const SearchParams = Schema.fromURLSearchParams(
   Schema.toCodecStringTree(

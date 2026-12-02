@@ -21,5 +21,32 @@ it runs immediately. Use
 `SqlClient.BeginTransaction` to set a top-level transaction's opening statement;
 nested transactions still use savepoints.
 
-Get `pg` with `yield* PgClient.PgClient`, then `yield* pg.poolStats` for
-PostgreSQL connection counts and waiting borrowers.
+### Batch statements on one connection
+
+Use `sql.batch` when statement order matters. Each slot in the returned tuple keeps its statement's row type.
+For example, set a transaction-local value before a PostgreSQL query whose row policy reads it:
+
+```ts
+import { Effect, Schema } from "effect"
+import { SqlClient } from "effect/sql"
+
+const decodeProjects = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ name: Schema.String })))
+
+const projectsFor = Effect.fn("Projects.forOrganization")(function*(organizationId: string) {
+  const sql = yield* SqlClient.SqlClient
+  const [, rows] = yield* sql.batch([
+    sql`SELECT set_config('app.organization_id', ${organizationId}, true)`,
+    sql`SELECT name FROM projects ORDER BY name LIMIT 50`
+  ])
+  return yield* decodeProjects(rows)
+})
+```
+
+PostgreSQL and libSQL run the batch atomically in one round trip. Drivers without native batching run each
+statement in sequence. Use `sql.withTransaction(sql.batch(statements))` when those statements must commit together.
+Inside a transaction, the batch uses its connection. An empty batch returns `[]` without acquiring one.
+
+Set `connectRetrySchedule` on `PgClient` or `PgPool` to retry transient connection failures during checkout,
+before any statement is sent. It does not replay a failed statement. Read `yield* pg.poolStats` on `PgClient.PgClient`:
+`pending` counts waiting borrowers; `acquiring` counts acquisitions in flight. Hand-built `Pool.Stats`
+snapshots must include `acquiring`, even when it is zero.

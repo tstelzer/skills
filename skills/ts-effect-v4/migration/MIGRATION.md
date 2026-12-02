@@ -30,6 +30,7 @@ technology-specific:
 - `@effect/ai-*` — AI provider packages
 - `@effect/opentelemetry` — OpenTelemetry integration
 - `@effect/atom-*` — framework-specific atom bindings
+- `@effect/ui-native`, `@effect/ui-opentui`, and `@effect/ui-devtools` for Effect UI hosts and tooling
 - `@effect/vitest` — Vitest testing utilities
 
 These packages must be bumped to matching v4 versions alongside `effect`.
@@ -44,8 +45,8 @@ with `@stability unstable`.
 releases. `@stability experimental` means it may receive breaking changes
 across patch versions. `@stability stable` and APIs without a stability tag
 follow strict semver. Every module and directly importable export declares its
-stability explicitly. Modules in packages other than `effect` are currently
-`@stability unstable`.
+stability explicitly. Check package-specific modules too: platform and driver APIs are unstable,
+and the native and terminal Effect UI hosts are experimental.
 
 APIs that expose a third-party dependency are also marked `@stability
 unstable`, because that dependency's own releases can change them. This covers

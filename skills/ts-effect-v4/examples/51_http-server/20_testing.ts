@@ -5,8 +5,8 @@
  * starting an HTTP server or touching a real database.
  */
 import { assert, layer } from "@effect/vitest"
-import { Effect, Layer } from "effect"
-import { HttpClientRequest, HttpServer } from "effect/http"
+import { Effect, Layer, Redacted } from "effect"
+import { HttpServer } from "effect/http"
 import { HttpApiMiddleware, HttpApiTest } from "effect/http-api"
 import { Api } from "./fixtures/api/Api.ts"
 import { Authorization } from "./fixtures/api/Authorization.ts"
@@ -27,9 +27,10 @@ const HandlersLayer = UsersApiHandlersNoDeps.pipe(
 // The client-side Authorization middleware supplies the bearer token.
 // Providing different middleware implementations lets the tests cover both
 // authorized and unauthorized requests.
-const AuthorizationMiddlewareGood = HttpApiMiddleware.layerClient(
+const AuthorizationMiddlewareGood = HttpApiMiddleware.layerClientSecurity(
   Authorization,
-  ({ next, request }) => next(HttpClientRequest.bearerToken(request, "dev-token"))
+  "bearer",
+  Effect.succeed(Redacted.make("dev-token"))
 )
 
 const AuthorizationMiddlewareBad = HttpApiMiddleware.layerClient(
@@ -107,9 +108,10 @@ layer(Layer.mergeAll(HandlersLayer, HttpServer.layerServices))("UsersApi", (it) 
       const error = yield* client.users.me().pipe(Effect.flip)
       assert.strictEqual(error._tag, "Unauthorized")
     }).pipe(
-      Effect.provide(HttpApiMiddleware.layerClient(
+      Effect.provide(HttpApiMiddleware.layerClientSecurity(
         Authorization,
-        ({ next, request }) => next(HttpClientRequest.bearerToken(request, "wrong-token"))
+        "bearer",
+        Effect.succeed(Redacted.make("wrong-token"))
       ))
     ))
 })

@@ -3,6 +3,8 @@
 Use `Effect.gen` for inline sequences and combinators for single steps. Use
 `Effect.fn("name")` for reusable functions with tracing. Use `Effect.fnUntraced`
 when the function needs no span. Pass combinators as arguments after the function body.
+Use `Effect.fn("name", { captureStackTrace: false })` to keep the span and definition location
+while skipping the call-site stack capture.
 
 - Use `yield*` to run an Effect in a generator. Use `return yield*` to return its result
   or end a branch with an Effect that never succeeds. Yield a tagged error directly.

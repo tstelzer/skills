@@ -15,6 +15,7 @@ and build `layer` from it. When there are no dependencies to wire, use `layer = 
 Inline construction in a layer only for a tiny service that takes a
 couple of simple lines. Anything more complex must use a separate `make`.
 Apply the same split to variants such as `makeMemory` and `layerMemory`.
+Use `Context.isServiceNotFoundError` to identify a missing-service defect and read its `key`.
 
 `Context.Service` does not make dependencies explicit by itself. Do not read
 or mutate `process.env`, time, randomness, platform state, or other globals
@@ -34,10 +35,14 @@ the capability is insufficient.
 
 For pure code, check the `Array`, `Record`, and `String` modules for helpers with
 the types and behavior you need. Check differences in inputs and results before replacing a native call.
+Wrap overloaded `String` helpers passed as callbacks so the array index is not taken as an argument:
+`names.map((name) => String.slice(name, 0, 3))`.
 
 Let `Config.withDefault` and `Config.option` handle absent values. Invalid
 input and source errors still fail. Put defaults on children of `Config.all`
 to preserve supplied values; a default on the group replaces the whole group.
+For TOML configuration files, `Toml.parse` from `effect/encoding` accepts TOML 1.1.
+For example, `start = 13:37` decodes to a `start` value of `"13:37:00"`.
 
 Merge independent layers. Wire dependencies with `Layer.provide`, or use
 `Layer.provideMerge` when the dependency should also be exposed. `Layer.mergeAll`
@@ -45,6 +50,8 @@ builds layers in parallel and cannot supply one sibling layer to another.
 
 Provide the composed layers once at the entry point. Pass an array for independent layers.
 Reuse the same layer value under that enclosing `Effect.provide` to share its services.
+When building layers manually, `Layer.forkMemoMap(parent, { fresh: [cacheLayer] })` rebuilds `cacheLayer`
+in the child on first use. Other layers can still reuse parent entries.
 For an inline single service use `Effect.provideService`, or `Effect.provideServiceEffect`
 when the service comes from an Effect. Keep Layers for shared or scoped services.
 
@@ -74,12 +81,29 @@ const hash = Effect.gen(function*() {
 
 Keep keys opaque. Secret and private key schemas require `{ allowEncode: true }`
 to export key material. Mock the required crypto service with `Layer.mock` in tests.
+For ML-DSA signatures, use `Signature.mlDsa44`, `mlDsa65`, or `mlDsa87`. `KeyFormat` supports SPKI
+public keys and PKCS#8 private keys; the runtime must support ML-DSA.
 
 Use `FileSystem.lstat` to inspect a symlink itself. Custom filesystem services
 must supply `lstat` and `readDirectoryEntries`; `FileSystem.make` derives `glob`.
-Use `/` in glob patterns and set `dot: true` when wildcards must include dotfiles.
+Handle `DirectoryNotEmpty` in exhaustive `PlatformError.SystemErrorTag` matches.
 Get `path` with `yield* Path.Path`, then use `path.resolveWithin(root, input)`
 to reject paths that leave the root. This checks path segments, not symlinks.
+
+`fs.glob(input, { root })` takes a `PathFilter.Input`; only `root` belongs in the optional second argument.
+Use `/` in patterns. Replace the old `exclude` option with `!` patterns. Set `dot` on the selection:
+
+```ts
+const sources = PathFilter.select(["src/**/*.ts", "!**/*.test.ts"], { dot: true })
+const filter = PathFilter.restrict(sources, IgnoreFile.gitignore(ignoreText))
+const files = yield* fs.glob(filter, { root })
+```
+
+Import `PathFilter` and `IgnoreFile` from `effect`. Test a rule set without disk access with
+`PathFilter.excludes(filter, "src/main.ts")`. The last matching rule wins unless an exclusion blocks descent.
+Use `PathFilter.exclude("dist", { subtree: "inherit" })` to let a later rule include a child.
+`PathFilter` is unstable. The experimental `IgnoreFile.dockerignore(text)` returns a `Result`;
+`IgnoreFile.gitignore(text)` returns the filter directly.
 
 Use `Host`, `Dns`, and `AddressResolver` from `effect/net` for host parsing and
 name resolution. Runtime packages provide the DNS implementations.

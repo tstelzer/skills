@@ -5,7 +5,7 @@
  * middleware, serve it over HTTP, and call it using a generated typed client.
  */
 import { NodeHttpServer, NodeRuntime } from "@effect/platform-node"
-import { Context, Effect, Layer } from "effect"
+import { Context, Effect, Layer, Redacted } from "effect"
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpRouter, HttpServer } from "effect/http"
 import { HttpApiBuilder, HttpApiClient, HttpApiMiddleware, HttpApiScalar } from "effect/http-api"
 import { createServer } from "node:http"
@@ -59,7 +59,7 @@ Layer.launch(HttpServerLayer).pipe(
 )
 
 // Or create a web handler, which can be used in serverless environments
-export const { handler, dispose } = HttpRouter.toWebHandler(AllRoutes.pipe(
+export const { handler, ready, dispose } = HttpRouter.toWebHandler(AllRoutes.pipe(
   Layer.provide(HttpServer.layerServices)
 ))
 
@@ -67,14 +67,11 @@ export const { handler, dispose } = HttpRouter.toWebHandler(AllRoutes.pipe(
 // Client side setup
 // -----------------
 
-export const AuthorizationClient = HttpApiMiddleware.layerClient(
+// The scheme on Authorization determines how the demo credential is sent.
+export const AuthorizationClient = HttpApiMiddleware.layerClientSecurity(
   Authorization,
-  Effect.fn(function*({ next, request }) {
-    // Here you can modify the request and pass it down the middleware chain.
-    // This is where you would add authentication tokens, custom headers, etc.
-    // For this example, we just add a hardcoded bearer token to all requests.
-    return yield* next(HttpClientRequest.bearerToken(request, "dev-token"))
-  })
+  "bearer",
+  Effect.succeed(Redacted.make("dev-token"))
 )
 
 // Define the HttpApiClient service, which will be used to make requests to the

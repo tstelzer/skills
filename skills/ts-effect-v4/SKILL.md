@@ -1,6 +1,6 @@
 ---
 name: ts-effect-v4
-description: Effect v4 handbook checked against effect@4.1.5 and matching platform, SQL, AI, and testing packages.
+description: Effect v4 handbook for effect@4.2.0 and matching platform, SQL, AI, UI, and testing packages.
 ---
 
 # Effect v4
@@ -8,13 +8,14 @@ description: Effect v4 handbook checked against effect@4.1.5 and matching platfo
 ## Reference snapshot
 
 - Repository: `Effect-TS/effect`
-- Release: `effect@4.1.5`
-- Commit: `e3aca1f1484e623cee09b7f3fa18d6ff5d66c0e8`
-- Package: `effect@4.1.5`
+- Release: `effect@4.2.0`
+- Commit: `b16fde22dd9ade441a56c0b05006b171cf3a31a8`
+- Package: `effect@4.2.0`
 
-Read source at the tag with `git -C references/effect show effect@4.1.5:<path>`.
+Read source at the tag with `git -C references/effect show effect@4.2.0:<path>`.
 Check the installed package's `exports` for import paths and its `.d.ts` files for API names and types.
-Read the [release notes][release] for changes since 4.1.4.
+For an app on 4.1, start with the [4.2 upgrade notes][upgrade]. Read the [core changelog][changelog]
+or the companion package's `CHANGELOG.md` at the [release tag][release].
 
 ## Where to start
 
@@ -30,8 +31,7 @@ Read the [release notes][release] for changes since 4.1.4.
 
 ## Identify the version
 
-Check the app's lockfile or installed packages for the exact version. Use matching `@effect/*` packages.
-Check the app's version before using a 4.1.5 API in another patch release.
+Check the app's lockfile before using a 4.2 API. Use matching versions of `effect` and `@effect/*` packages.
 
 Use `Context.Service` classes for services and `Effect.fn` or `Effect.fnUntraced` for reusable effectful functions.
 Use `Data.TaggedError` for local domain failures and `Schema.TaggedError` when the error needs a schema.
@@ -50,7 +50,12 @@ Check each rule's Effect version and examples in the [rule docs][oxlint-rules].
 - Use Node 22.19 or newer for Node applications.
 - Use Vitest 5 with `@effect/vitest` and `@effect/doctest`. Doctest also requires Vite `>=8.1.5 <9`.
 - `@effect/sql-sqlite-node` uses `node:sqlite`.
-- `@effect/platform-deno` requires Deno 2.9.3 or newer. `@effect/atom-react` requires React 19.
+- `@effect/platform-deno` requires Deno 2.9.3 or newer.
+- `@effect/atom-react` requires React 19. `@effect/atom-solid` requires Solid 2. Replace `useAtomResource` with
+  `useAtomValue` and match on the `AsyncResult`. Replace `RegistryContext.Provider` with
+  `<RegistryContext value={registry}>` or `<RegistryProvider>`.
+- `@effect/opentelemetry` requires OpenTelemetry JS SDK 3.x.
+  See [sampling and SDK migration](./examples/08_observability/index.md#sampling-and-sdk-migration).
 
 ## Imports and stability
 
@@ -61,17 +66,20 @@ Check each rule's Effect version and examples in the [rule docs][oxlint-rules].
   `effect/encoding/Base64Url`, `effect/encoding/Hex`, and `effect/encoding/EncodingError`.
 - Read the `@stability` tag on the module and the export. `stable` follows semver. `unstable` can break in
   minor releases. `experimental` can break in patch releases.
-- Treat packages outside `effect`, including platform, SQL drivers, AI providers, and Vitest, as unstable.
+- Platform packages, SQL drivers, AI providers, and Vitest expose unstable APIs.
+  The native and terminal Effect UI hosts are experimental.
 - When publishing a library, keep unstable and experimental types out of more stable public signatures.
   The `maintainers` preset checks for these leaks.
 
-## More modules in this release
+## Other modules
 
 - Use `effect/chat` for chat bots. Use the matching `@effect/chat-*` adapter for the chat service.
 - Use `effect/jose` for signed or encrypted JWTs and their keys.
 - Use `effect/crypto/Password` to hash and verify passwords.
 - Use `effect/protobuf` for protobuf wire data and codecs built from descriptors. The module is experimental.
 - Use `@effect/ai-amazon-bedrock` for Bedrock Converse. Use `effect/ai` for the shared `LanguageModel` API.
+- To rebuild an empty projection from the local journal at startup, use
+  `EventLog.layer(schema, handlers, { replay: true })` from `effect/eventlog`. Provide writers above that layer.
 
 ## Examples
 
@@ -92,10 +100,11 @@ Paths are relative to this file.
     - `60_transformations-codecs.ts`: transformations, codecs, key remapping, and flipping.
     - `65_context-middleware.ts`: decode and encode requirements, middleware, and deliberate fallbacks.
     - `70_classes-errors.ts`: branded IDs, classes, tagged models, and schema-backed errors.
-    - `80_serialization-sensitive.ts`: serialization, external formats, and redacted values.
+    - `80_serialization-sensitive.ts`: JSON codecs, YAML decoding, and redacted values.
     - `90_tooling-errors.ts`: error formatting, JSON Schema, native arbitrary generation, equivalence, optics, and
       patches.
-  - [03_services/](./examples/01_effect/03_services/index.md): services, config, platform, and crypto dependencies.
+  - [03_services/](./examples/01_effect/03_services/index.md): services, config, crypto, and `FileSystem.glob`
+    with `PathFilter` and `IgnoreFile`.
     - `01_service.ts`: `Context.Service` with `make` and a simple layer.
     - `10_reference.ts`: `Context.Reference` for config / defaults.
     - `20_layer-composition.ts`: `make`, `layerNoDeps`, and dependency wiring with `layer`.
@@ -130,15 +139,15 @@ Paths are relative to this file.
 - [07_datetime/](./examples/07_datetime/index.md): `DateTime` parsing, formatting, calendar math, and time zones.
   - `10_creating-and-formatting.ts`: parse inputs, use Clock-backed current time, format ISO values.
   - `20_time-zones.ts`: attach IANA zones, use `CurrentTimeZone`, and build zoned date values.
-- **`examples/08_observability/`**: logging, tracing, metrics.
+- [08_observability/](./examples/08_observability/index.md): fiber waits with `Supervisor`, logging, OTLP, and metrics.
   - `10_logging.ts`: configure loggers and log-level filtering.
   - `20_otlp-tracing.ts`: Otlp tracing + log export layer.
 - [09_testing/](./examples/09_testing/index.md): testing with `@effect/vitest`, including cancellation with `Deferred`.
   - `10_effect-tests.ts`: `it.effect` tests.
   - `20_layer-tests.ts`: testing services with shared layers.
-- **`examples/10_predicate/`**: runtime type guards.
+- [10_predicate/](./examples/10_predicate/index.md): runtime type guards and matching with `Filter`.
   - `01_basics.ts`: use and compose built-in `Predicate` guards.
-- **`examples/40_sql/`**: SQL models, repositories, migrations, and driver layers.
+- [40_sql/](./examples/40_sql/index.md): repositories, migrations, and `SqlClient.batch` transaction semantics.
   - `10_basics.ts`: build a schema-backed SQLite repository with `Model`, `SqlModel`, and `SqlSchema`.
 - [50_http-client/](./examples/50_http-client/index.md): outgoing HTTP.
   - `10_basics.ts`: fetch external APIs with `HttpClient` and preserve HTTP, missing, body, and schema failures.
@@ -153,17 +162,19 @@ Paths are relative to this file.
   - `30_batching.ts`: batch entity lookups with `GraphQLResolver`.
   - `40_aliased-batching.ts`: batch lookups through aliased fields.
   - `50_errors-and-retries.ts`: errors, rate limits, and retry policies.
-- **`examples/60_child-process/`**: child processes.
+- [60_child-process/](./examples/60_child-process/index.md): file descriptors, exit codes, and terminating signals.
   - `10_working-with-child-processes.ts`: collect output, compose pipelines, stream long-running commands.
 - **`examples/70_cli/`**: CLI applications.
   - `10_basics.ts`: typed args / flags and subcommand handlers.
-- **`examples/71_ai/`**: provider-agnostic AI modules.
+- [71_ai/](./examples/71_ai/index.md): models, tool output, and MCP input requests.
   - `10_language-model.ts`: `LanguageModel` for text, schema objects, and streaming.
   - `20_tools.ts`: define tools and toolkits, implement handlers.
   - `30_chat.ts`: two turns in one chat and a tool loop with a turn limit.
   - `fixtures/`: supporting domain module.
-- **`examples/80_cluster/`**: distributed applications.
+- [80_cluster/](./examples/80_cluster/index.md): distributed applications, message storage, and RPC over stdio.
   - `10_entities.ts`: define entity RPCs and run them in a cluster.
+- [90_ui/](./examples/90_ui/index.md): Effect UI components, queries, host-specific views, and testing.
+  Start with [a note title editor](./examples/90_ui/01_basics/01_component.ts).
 
 ## Final consistency audit
 
@@ -209,6 +220,8 @@ It explains versions, merged packages, release import paths, and API stability. 
 - `migration/equality.md`: equality changes.
 - `migration/schema.md`: Schema v4 migration, including `Redacted`, template literal, and record behavior notes.
 
-[release]: https://github.com/Effect-TS/effect/releases/tag/effect@4.1.5
+[release]: https://github.com/Effect-TS/effect/releases/tag/effect@4.2.0
+[changelog]: https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/CHANGELOG.md#420
+[upgrade]: https://effect.website/blog/releases/effect/42/#upgrade-notes
 [oxlint-presets]: https://github.com/Effect-TS/tsgo/tree/4557ae1c48589ee56d8a8317a99b671c8c91589a/oxlint-presets
 [oxlint-rules]: https://github.com/Effect-TS/tsgo/tree/4557ae1c48589ee56d8a8317a99b671c8c91589a/docs/rules

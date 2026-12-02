@@ -20,7 +20,11 @@ from `References` and related modules.
 | `FiberRef.currentScheduler`         | `References.Scheduler`             |
 | `FiberRef.currentMaxOpsBeforeYield` | `References.MaxOpsBeforeYield`     |
 | `FiberRef.currentTracerEnabled`     | `References.TracerEnabled`         |
+| `FiberRef.currentSupervisor`        | `Supervisor.Supervisor`            |
 | `FiberRef.unhandledErrorLogLevel`   | `References.UnhandledLogLevel`     |
+
+Each fiber reads `Supervisor.Supervisor` at creation. Use `Effect.withSupervisor` to observe an effect
+and its forks. Providing the reference inside a running fiber affects only new forks.
 
 ## Reading References
 

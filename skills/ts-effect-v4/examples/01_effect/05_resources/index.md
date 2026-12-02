@@ -17,6 +17,8 @@ Waiting can be interrupted; acquired permits are released with the scope.
 
 `LayerMap` skips preloading keys whose idle TTL is zero, including the default.
 Set a non-zero `idleTimeToLive` when startup must validate preloaded resources.
+For a single reloadable layer, `LayerRef.make` and `LayerRef.Service` include the build error in the
+construction error type when `preload` can be `true`. Without preloading, failure occurs on first use.
 
 Use `FiberMap` for jobs you replace or cancel by key. For example, keep reminder jobs by channel ID:
 

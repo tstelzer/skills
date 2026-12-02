@@ -25,7 +25,7 @@ If the code runs them one at a time, the second call cannot open the latch.
 
 For property tests, pass Schemas or native `Arbitrary` values to `it.prop` or
 `it.effect.prop`. Set run options under `arbitrary`. See the
-[4.1.5 Arbitrary guide](https://github.com/Effect-TS/effect/blob/effect@4.1.5/packages/effect/ARBITRARY.md).
+[Arbitrary guide](https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/ARBITRARY.md).
 
 Read `diagnostics` when `Arbitrary.SampleError` or `Arbitrary.Exhausted` reports that it ran out of tries.
 The list can point to an unsupported pattern and its path in the schema. For a string failure that no longer
@@ -45,3 +45,7 @@ Replace the prerelease `verifyLosslessTransformation` name with `verifyRoundTrip
 
 Provide `TestConsole.layer` to capture console calls. Read `warnLines`, `infoLines`, `debugLines`, or `traceLines`
 from `TestConsole` in `effect/testing` to check the arguments passed to that console method.
+
+For interactive CLI prompts, provide `TestTerminal.layer()` from `effect/testing`. Queue text or keys with
+`TestTerminal.inputText` or `inputKey` before running the prompt. Read `TestTerminal.output` for displayed text.
+By default, a prompt that exhausts scripted input fails with `Terminal.QuitError`.

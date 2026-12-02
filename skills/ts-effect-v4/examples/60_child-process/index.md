@@ -13,6 +13,14 @@ Keep secret arguments and environment values as `Redacted` strings. Use
 `CommandLine.display` for logs. Consume both output streams when using a raw
 process handle; output sinks run only while their handle stream is consumed.
 
+The direct Node and Bun spawners accept caller-owned numeric descriptors for `stdin`, `stdout`, `stderr`,
+and `additionalFds`. Keep them open until `spawn` returns. Redirected output is absent from the handle streams.
+Deno and Node's proxy spawner reject numeric descriptors.
+
+Use `yield* handle.exitStatus` when the caller distinguishes normal exit (`{ _tag: "Exited", code }`)
+from termination by signal (`{ _tag: "Signaled", signal }`). `exitCode` still works for numeric exits.
+Custom spawners and test handles built with `ChildProcessSpawner.makeHandle` must supply `exitStatus`.
+
 Keep `PlatformError` unchanged across spawn, stream, and exit-code operations.
 Inspect `reason` when a caller handles `NotFound`, permissions, or another
 platform condition. Do not add a wrapper just to name the command or operation.

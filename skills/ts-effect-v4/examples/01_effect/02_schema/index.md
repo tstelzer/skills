@@ -27,7 +27,7 @@ not replace a schema with predicates or manual parsing.
   service-backed parsing, and deliberate fallbacks.
 - `70_classes-errors.ts`: branded IDs, classes, tagged classes, native
   classes, and schema-backed errors.
-- `80_serialization-sensitive.ts`: JSON, string trees, forms, URL parameters,
+- `80_serialization-sensitive.ts`: JSON, YAML, string trees, forms, URL parameters,
   binary encodings, XML, and redacted values.
 - `90_tooling-errors.ts`: annotations, error formatting, JSON Schema,
   native arbitraries, equivalence, optics, and JSON Patch.
@@ -41,6 +41,11 @@ not replace a schema with predicates or manual parsing.
   parsers for boundaries where throwing is the intended contract.
 - Use `Schema.fromJsonString(schema)` for JSON text and `Schema.toCodecJson(schema)` for
   JSON values. Use `Schema.Unknown` with `fromJsonString` when the shape is unknown.
+- `Yaml.parse` from `effect/encoding` returns `Result<unknown, EncodingError>` instead of throwing on invalid YAML.
+  Decode the success value with the boundary schema. Use `Yaml.parseAll` for multiple documents with separate anchors.
+  Plain scalars and keys use YAML 1.2 core rules. Quote literal text such as `"true"` or `"01"`.
+  Unsupported tags, directives other than `%YAML 1.2`, and ambiguous collections fail.
+  `Yaml.stringify` and `Yaml.stringifyAll` write block-style YAML and also return `Result`.
 - Use `Schema.Finite` or `Schema.FiniteFromString` for finite numbers. Use `Schema.Number`
   or `Schema.NumberFromString` when the contract accepts `NaN` or infinities.
 - Reuse parser functions instead of rebuilding them for each request or item.

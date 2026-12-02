@@ -1096,7 +1096,7 @@ The new module removes fast-check from the `effect` package. Applications may st
 directly, but Effect Schema generation and `@effect/vitest` property tests no longer depend on it.
 
 For the new API and its semantics, see
-[Arbitrary in Effect](https://github.com/Effect-TS/effect/blob/effect@4.1.5/packages/effect/ARBITRARY.md).
+[Arbitrary in Effect](https://github.com/Effect-TS/effect/blob/effect@4.2.0/packages/effect/ARBITRARY.md).
 
 ### Import changes
 

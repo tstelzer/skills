@@ -17,3 +17,4 @@ Read ancestor flags from `HelpDoc.inheritedFlags` in custom formatters. Use
 Use `CliError.userMessage` to mark tagged handler errors whose messages should
 be shown to the user. Prompt fallbacks run only when
 `TerminalCapabilities.canPrompt` permits interaction.
+Use [`TestTerminal`](../09_testing/index.md) to feed keys to a prompt and read its output in tests.
